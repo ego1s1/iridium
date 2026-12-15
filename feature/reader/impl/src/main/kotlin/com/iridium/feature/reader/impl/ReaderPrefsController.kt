@@ -7,6 +7,8 @@ import com.iridium.core.model.resolvedColors
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.readium.r2.navigator.epub.EpubPreferences
 
 /**
@@ -31,11 +33,14 @@ internal class ReaderPrefsController(
 
     /** Last preferences handed to the navigator; cosmetic edits match this. */
     private var submitted: EpubPreferences? = null
+    private val updateMutex = Mutex()
 
     fun updateReaderPrefs(transform: (ReaderPreferences) -> ReaderPreferences) {
         scope.launch {
-            preferences.updateReaderPreferences(transform)
-            sync(preferences.readerPreferences.first())
+            updateMutex.withLock {
+                preferences.updateReaderPreferences(transform)
+                sync(preferences.readerPreferences.first())
+            }
         }
     }
 

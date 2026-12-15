@@ -246,6 +246,7 @@ internal class LibraryScanUseCase @Inject constructor(
         if (prunedLinked.isNotEmpty()) {
             prunedLinked.map { it.id }.chunked(DELETE_CHUNK).forEach { chunk ->
                 chapterTextDao.deleteForBooks(chunk)
+                database.chapterLayoutDao().deleteForBooks(chunk)
             }
         }
         return prunedLinked

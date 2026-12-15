@@ -96,17 +96,21 @@ internal class ReaderAnnotationsController(
         val nav = store.navigator ?: return
         // Evict decorations whose highlights are gone before rebuilding.
         decorationCache.keys.retainAll(highlights.mapTo(mutableSetOf()) { it.id })
-        val decorations = highlights.mapNotNull { h ->
-            decorationCache.getOrPut(h.id) {
-                val locator = LocatorStrings.decode(h.startLocator)
-                    ?: return@mapNotNull null
-                Decoration(
-                    id = h.id,
-                    locator = locator,
-                    style = Decoration.Style.Highlight(tint = highlightTint(h.color)),
-                )
+        val missing = highlights.filter { it.id !in decorationCache }
+        if (missing.isNotEmpty()) {
+            val decoded = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                missing.mapNotNull { h ->
+                    val locator = LocatorStrings.decode(h.startLocator) ?: return@mapNotNull null
+                    h.id to Decoration(
+                        id = h.id,
+                        locator = locator,
+                        style = Decoration.Style.Highlight(tint = highlightTint(h.color)),
+                    )
+                }
             }
+            decoded.forEach { (id, dec) -> decorationCache[id] = dec }
         }
+        val decorations = highlights.mapNotNull { decorationCache[it.id] }
         safeCatching { nav.applyDecorations(decorations, DECORATION_GROUP) }
     }
 

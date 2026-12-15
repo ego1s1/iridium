@@ -51,6 +51,7 @@ internal class BookManagementUseCase @Inject constructor(
                 annotations.deleteAllHighlights(id)
                 annotations.deleteAllBookmarks(id)
                 chapterTextDao.deleteForBook(id)
+                database.chapterLayoutDao().deleteForBook(id)
                 bookDao.deleteById(id)
             }
             deleteCover(row.coverPath)

@@ -61,6 +61,6 @@ class IridiumApplication : Application(), SingletonImageLoader.Factory {
             .build()
 
     private companion object {
-        const val MEMORY_CACHE_HEAP_FRACTION = 0.15
+        const val MEMORY_CACHE_HEAP_FRACTION = 0.25
     }
 }

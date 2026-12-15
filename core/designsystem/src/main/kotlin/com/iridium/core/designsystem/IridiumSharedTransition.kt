@@ -10,12 +10,16 @@ import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.ContentScale
 
 /** Shared-element scope, provided by the app's SharedTransitionLayout. */
 val LocalSharedTransitionScope = compositionLocalOf<SharedTransitionScope?> { null }
@@ -28,9 +32,9 @@ val LocalNavAnimatedVisibilityScope =
 fun bookCoverSharedKey(bookId: String): String = "cover-$bookId"
 
 /**
- * Registers a composable as the shared cover for [bookId], morphing between
- * the library grid, detail hero and reader. Degrades to a plain [Modifier]
- * when no shared scope is available (previews, tests).
+ * Registers a book cover card as the shared container for [bookId], expanding
+ * into the reader on open and reversing back into the card on exit.
+ * Degrades to a plain [Modifier] when no shared scope is available (previews, tests).
  */
 @Composable
 fun Modifier.sharedCover(bookId: String): Modifier {
@@ -38,17 +42,38 @@ fun Modifier.sharedCover(bookId: String): Modifier {
     val scope = LocalSharedTransitionScope.current ?: return this
     val animatedScope = LocalNavAnimatedVisibilityScope.current ?: return this
     return with(scope) {
-        sharedElement(
+        sharedBounds(
             rememberSharedContentState(key = bookCoverSharedKey(bookId)),
             animatedScope,
-            // 650ms emphasized glide so the book visibly travels (the reference
-            // cover-morph timing on this Compose version's spec lambda).
-            { _, _ ->
-                tween<Rect>(
-                    durationMillis = IridiumMotion.CoverMorphMs,
-                    easing = IridiumMotion.EmphasizedDecelerate,
-                )
-            },
+            enter = fadeIn(IridiumMotion.screenEnterSpec()),
+            exit = fadeOut(IridiumMotion.screenExitSpec()),
+            boundsTransform = IridiumMotion.coverMorphTransform(),
+            resizeMode = SharedTransitionScope.ResizeMode.ScaleToBounds(
+                contentScale = ContentScale.Crop,
+                alignment = Alignment.Center,
+            ),
+        )
+    }
+}
+
+/**
+ * Registers the full-screen reader root as the destination of [sharedCover]
+ * for [bookId], so the book card expands into the screen and shrinks back
+ * into the card when navigating back.
+ */
+@Composable
+fun Modifier.sharedBookContainer(bookId: String): Modifier {
+    if (!LocalExpressiveMotionEnabled.current) return this
+    val scope = LocalSharedTransitionScope.current ?: return this
+    val animatedScope = LocalNavAnimatedVisibilityScope.current ?: return this
+    return with(scope) {
+        sharedBounds(
+            rememberSharedContentState(key = bookCoverSharedKey(bookId)),
+            animatedScope,
+            enter = fadeIn(IridiumMotion.screenEnterSpec()),
+            exit = fadeOut(IridiumMotion.screenExitSpec()),
+            boundsTransform = IridiumMotion.coverMorphTransform(),
+            resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
         )
     }
 }
@@ -122,6 +147,17 @@ fun wizardExit(expressive: Boolean = true): ExitTransition =
         },
     )
 
-/** Reader opens onto a full-bleed content bed: a fast fade reads as seamless. */
-fun readerEnter(): EnterTransition = fadeIn(animationSpec = IridiumMotion.readerEnterSpec())
-fun readerExit(): ExitTransition = fadeOut(animationSpec = IridiumMotion.readerExitSpec())
+/** Reader expands from the book card into the screen and shrinks back on exit. */
+fun readerEnter(): EnterTransition =
+    fadeIn(animationSpec = IridiumMotion.readerEnterSpec()) +
+        scaleIn(
+            initialScale = 0.92f,
+            animationSpec = IridiumMotion.defaultSpatialSpec(),
+        )
+
+fun readerExit(): ExitTransition =
+    fadeOut(animationSpec = IridiumMotion.readerExitSpec()) +
+        scaleOut(
+            targetScale = 0.92f,
+            animationSpec = IridiumMotion.defaultEffectsSpec(),
+        )

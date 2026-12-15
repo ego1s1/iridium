@@ -54,11 +54,7 @@ fun IridiumCollapsingTopBar(
         title = {
             Text(
                 text = title,
-                style = MaterialTheme.typography.headlineMedium.copy(
-                    fontFamily = titleFont,
-                    fontSize = ScreenTitleSize,
-                    lineHeight = ScreenTitleLineHeight,
-                ),
+                style = TopBarTitleStyle.copy(fontFamily = titleFont),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

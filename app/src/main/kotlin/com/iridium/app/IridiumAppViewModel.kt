@@ -1,17 +1,20 @@
 package com.iridium.app
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.iridium.core.datastore.IridiumPreferencesDataSource
 import com.iridium.core.model.MotionStyle
 import com.iridium.core.model.ThemePreferences
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -27,24 +30,34 @@ data class AppUiState(
 
 @HiltViewModel
 class IridiumAppViewModel @Inject constructor(
+    @ApplicationContext context: Context,
     private val preferences: IridiumPreferencesDataSource,
     private val crashReporter: CrashReporter,
     deepLinkNavigator: DeepLinkNavigator,
 ) : ViewModel() {
 
+    private val bootPrefs = context.getSharedPreferences(BOOT_PREFS, Context.MODE_PRIVATE)
+
     /** Book ids imported via deep link, awaiting reader navigation. */
     val openBookEvents = deepLinkNavigator.openBook
 
     /**
-     * Null until the first preference emission: the onboarding gate must not
-     * flash the wizard for a returning user while DataStore is still loading.
+     * Seeded synchronously from [bootPrefs] so returning users skip the
+     * cold-start loading spinner completely; null only on first-ever launch.
      */
     val onboardingCompleted: StateFlow<Boolean?> = preferences.onboardingCompleted
+        .onEach { completed ->
+            bootPrefs.edit().putBoolean(KEY_ONBOARDING_COMPLETED, completed).apply()
+        }
         .map { it as Boolean? }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = null,
+            initialValue = if (bootPrefs.contains(KEY_ONBOARDING_COMPLETED)) {
+                bootPrefs.getBoolean(KEY_ONBOARDING_COMPLETED, false)
+            } else {
+                null
+            },
         )
 
     private val pendingCrash = MutableStateFlow(false)
@@ -98,6 +111,11 @@ class IridiumAppViewModel @Inject constructor(
             crashReporter.pending().firstOrNull()?.let { crashReporter.clear(it) }
             pendingCrash.value = crashReporter.pending().isNotEmpty()
         }
+    }
+
+    private companion object {
+        const val BOOT_PREFS = "iridium_boot"
+        const val KEY_ONBOARDING_COMPLETED = "onboarding_completed"
     }
 
     fun discardCrashReports() {

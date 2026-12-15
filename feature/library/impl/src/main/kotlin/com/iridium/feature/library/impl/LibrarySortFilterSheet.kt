@@ -53,6 +53,17 @@ internal fun LibrarySortFilterSheet(
                 .padding(bottom = 32.dp),
         ) {
             Text(
+                text = stringResource(R.string.library_sheet_filter),
+                style = IridiumEmphasized.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.semantics { heading() },
+            )
+            LibraryQuickFilters(
+                selected = display.filter,
+                onSelect = { onAction(LibraryAction.FilterSelected(it)) },
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
                 text = stringResource(R.string.library_sheet_sort_by),
                 style = IridiumEmphasized.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,

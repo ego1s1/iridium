@@ -36,9 +36,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -113,7 +110,7 @@ internal fun WelcomeContent(
             return@LaunchedEffect
         }
         repeat(WELCOME_STEPS) {
-            delay(110)
+            delay(45)
             step++
         }
     }
@@ -272,43 +269,13 @@ internal fun AccessOptions(
         }
         folders.forEach { folder ->
             key(folder.uri) {
-                Surface(
-                    shape = MaterialTheme.shapes.large,
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    modifier = Modifier.fillMaxWidth().testTag(OnboardingTestTags.LinkedFolderRow),
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                    ) {
-                        Icon(
-                            imageVector = IridiumIcons.Folder,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp),
-                        )
-                        Spacer(Modifier.size(12.dp))
-                        Text(
-                            text = folder.label,
-                            style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            modifier = Modifier.weight(1f),
-                        )
-                        IconButton(
-                            onClick = {
-                                haptics(IridiumHaptic.Warning)
-                                onRemoveFolder(folder.uri)
-                            },
-                            modifier = Modifier.size(40.dp).testTag(OnboardingTestTags.RemoveFolder),
-                        ) {
-                            Icon(
-                                imageVector = IridiumIcons.Close,
-                                contentDescription = stringResource(R.string.onboarding_access_remove),
-                            )
-                        }
-                    }
-                }
+                com.iridium.core.designsystem.IridiumLinkedFolderCard(
+                    label = folder.label,
+                    removeContentDescription = stringResource(R.string.onboarding_access_remove),
+                    onRemove = { onRemoveFolder(folder.uri) },
+                    modifier = Modifier.testTag(OnboardingTestTags.LinkedFolderRow),
+                    removeModifier = Modifier.testTag(OnboardingTestTags.RemoveFolder),
+                )
             }
         }
         Text(
@@ -501,28 +468,19 @@ internal fun AppearanceOptions(
         modifier = modifier.fillMaxWidth(),
     ) {
         Text(stringResource(R.string.onboarding_theme), style = MaterialTheme.typography.titleMedium)
-        SingleChoiceSegmentedButtonRow(
-            modifier = Modifier.fillMaxWidth().testTag(OnboardingTestTags.AppearanceThemeOptions),
-        ) {
-            SegmentedButton(
-                selected = theme.mode == ThemeMode.SYSTEM,
-                onClick = { onAction(OnboardingAction.SetThemeMode(ThemeMode.SYSTEM)) },
-                shape = SegmentedButtonDefaults.itemShape(index = 0, count = 3),
-                label = { Text(stringResource(R.string.onboarding_theme_system)) },
-            )
-            SegmentedButton(
-                selected = theme.mode == ThemeMode.LIGHT,
-                onClick = { onAction(OnboardingAction.SetThemeMode(ThemeMode.LIGHT)) },
-                shape = SegmentedButtonDefaults.itemShape(index = 1, count = 3),
-                label = { Text(stringResource(R.string.onboarding_theme_light)) },
-            )
-            SegmentedButton(
-                selected = theme.mode == ThemeMode.DARK,
-                onClick = { onAction(OnboardingAction.SetThemeMode(ThemeMode.DARK)) },
-                shape = SegmentedButtonDefaults.itemShape(index = 2, count = 3),
-                label = { Text(stringResource(R.string.onboarding_theme_dark)) },
-            )
-        }
+        val themeModes = listOf(
+            ThemeMode.SYSTEM to stringResource(R.string.onboarding_theme_system),
+            ThemeMode.LIGHT to stringResource(R.string.onboarding_theme_light),
+            ThemeMode.DARK to stringResource(R.string.onboarding_theme_dark),
+        )
+        com.iridium.core.designsystem.IridiumChoiceGroup(
+            options = themeModes.map { (_, label) ->
+                com.iridium.core.designsystem.IridiumChoiceOption(label = label)
+            },
+            selectedIndex = themeModes.indexOfFirst { (mode, _) -> mode == theme.mode }.coerceAtLeast(0),
+            onSelect = { index -> onAction(OnboardingAction.SetThemeMode(themeModes[index].first)) },
+            modifier = Modifier.testTag(OnboardingTestTags.AppearanceThemeOptions),
+        )
         Text(stringResource(R.string.onboarding_colors), style = MaterialTheme.typography.titleMedium)
         SchemePickerRow(
             theme = theme,
@@ -582,4 +540,4 @@ private fun MorphingHero(
     }
 }
 
-private const val HERO_MORPH_DELAY_MS = 350L
+private const val HERO_MORPH_DELAY_MS = 80L

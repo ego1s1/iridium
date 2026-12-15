@@ -2,6 +2,8 @@ package com.iridium.feature.reader.impl
 
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -9,6 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
 import org.readium.r2.navigator.epub.EpubNavigatorFactory
 import org.readium.r2.navigator.epub.EpubNavigatorFragment
 import org.readium.r2.navigator.epub.EpubPreferences
@@ -29,18 +32,6 @@ sealed interface ReaderSessionEvent {
      * flow before the page exists.
      */
     data object PageLoaded : ReaderSessionEvent
-
-    /**
-     * Exact pagination for the chapter the navigator just laid out: the page
-     * index inside it and how many pages it renders into. This is the only
-     * honest source for "page x of y"; the position table is font-independent
-     * and cannot produce one.
-     */
-    data class PageChanged(
-        val href: String,
-        val pageIndex: Int,
-        val totalPages: Int,
-    ) : ReaderSessionEvent
 
     /** A tap on the content (chrome toggle). */
     data object ContentTapped : ReaderSessionEvent
@@ -233,8 +224,13 @@ class ReaderSessionStore @Inject constructor() {
         // the hub here would orphan the ViewModel's long-lived collector
         // (it holds the original flow), silently dropping every tap,
         // selection and attach event after the first open.
-        runCatching { publication?.close() }
+        val toClose = publication
         publication = null
+        if (toClose != null) {
+            CoroutineScope(Dispatchers.IO).launch {
+                runCatching { toClose.close() }
+            }
+        }
         navigatorFactory = null
         initialLocator = null
         initialPreferences = null

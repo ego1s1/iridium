@@ -14,12 +14,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -36,11 +35,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.res.stringResource
@@ -50,12 +51,16 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.iridium.core.designsystem.IridiumCollapsingTopBar
+import com.iridium.core.designsystem.IridiumEmphasized
 import com.iridium.core.designsystem.IridiumEmptyState
+import com.iridium.core.designsystem.IridiumProgressBar
+import com.iridium.core.designsystem.prefetchBookCover
 import com.iridium.core.designsystem.rememberLinkedFolderPicker
 import com.iridium.core.designsystem.IridiumIcons
 import com.iridium.core.data.ContentHit
 import com.iridium.core.model.Book
 import com.iridium.core.model.LibraryDisplayMode
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 /** Public tab content for the main viewport. The ViewModel type never appears here. */
 @Composable
@@ -126,16 +131,18 @@ internal fun LibraryRoute(
     // Resume rides its own cached flow so chrome-only changes never rescan.
     val resumeTarget by viewModel.resumeTarget.collectAsStateWithLifecycle()
     LaunchedEffect(resumeTarget) { onResumeAvailable(resumeTarget) }
+    val rememberedReadClick = remember(onBookClick) { { book: Book -> onBookClick(book.id) } }
+    val rememberedDetailsClick = remember(viewModel) {
+        { book: Book -> viewModel.onAction(LibraryAction.OpenMenu(book.id)) }
+    }
     LibraryScreen(
         uiState = uiState,
         hasStorageAccess = folders.isNotEmpty(),
         onGrantAccess = launchPicker,
         onAction = viewModel::onAction,
-        onReadClick = { book ->
-            onBookClick(book.id)
-        },
+        onReadClick = rememberedReadClick,
         // Long-press opens the quick-actions sheet; details live inside it.
-        onDetailsClick = { viewModel.onAction(LibraryAction.OpenMenu(it.id)) },
+        onDetailsClick = rememberedDetailsClick,
         onOpenChapter = onOpenChapter,
         snackbarHost = snackbarHost,
         modifier = modifier,
@@ -239,31 +246,45 @@ private fun LibraryContent(
     val indexProgress = state.indexProgress
     val contentHits = state.contentHits
     val gridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+    val context = LocalContext.current
+    val sizeTag = if (state.display.displayMode == LibraryDisplayMode.LIST) "row" else "grid"
     // Reset to top when the filter changes (not per keystroke: typing must
     // not yank a half-scrolled grid back to the top).
     LaunchedEffect(query.filter) {
         gridState.scrollToItem(0)
     }
-    // The island floats once the grid moves: color + elevation animate so
-    // the state change reads as lift, not a pop.
-    val scrolled by remember {
-        derivedStateOf {
-            gridState.firstVisibleItemIndex > 0 ||
-                gridState.firstVisibleItemScrollOffset > 0
+    // Warm initial viewport + upcoming cover bitmaps into Coil's memory cache.
+    LaunchedEffect(books, sizeTag) {
+        val initialEnd = minOf(12, books.size)
+        for (i in 0 until initialEnd) {
+            val book = books[i]
+            prefetchBookCover(
+                context = context,
+                coverPath = book.coverPath,
+                version = book.sourceModified,
+                sizeTag = sizeTag,
+            )
         }
     }
-    val islandColor by animateColorAsState(
-        targetValue = if (scrolled) {
-            MaterialTheme.colorScheme.surfaceContainerHighest
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerHigh
-        },
-        label = "searchIslandColor",
-    )
-    val islandElevation by animateDpAsState(
-        targetValue = if (scrolled) 6.dp else 0.dp,
-        label = "searchIslandElevation",
-    )
+    LaunchedEffect(books, sizeTag, gridState) {
+        snapshotFlow {
+            gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+        }
+            .distinctUntilChanged()
+            .collect { lastVisible ->
+                val start = (lastVisible + 1).coerceAtLeast(0)
+                val end = (start + 6).coerceAtMost(books.size)
+                for (i in start until end) {
+                    val book = books[i]
+                    prefetchBookCover(
+                        context = context,
+                        coverPath = book.coverPath,
+                        version = book.sourceModified,
+                        sizeTag = sizeTag,
+                    )
+                }
+            }
+    }
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -274,10 +295,11 @@ private fun LibraryContent(
             // screen, and large rescans never read as a stuck spinner.
             val progress = indexProgress
             if (refreshing && progress != null && progress.total > 0) {
-                LinearProgressIndicator(
+                IridiumProgressBar(
                     progress = {
                         progress.done.coerceAtMost(progress.total).toFloat() / progress.total
                     },
+                    animated = false,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -287,23 +309,22 @@ private fun LibraryContent(
                 modifier = Modifier.weight(1f).fillMaxSize(),
             ) {
                 if (books.isEmpty()) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(top = 76.dp)
-                            .padding(horizontal = 12.dp),
-                    ) {
-                        LibraryQuickFilters(
-                            selected = query.filter,
-                            onSelect = { onAction(LibraryAction.FilterSelected(it)) },
-                            modifier = Modifier.padding(horizontal = 4.dp),
-                        )
-                        LibraryEmptyState(
-                            searching = query.text.isNotBlank(),
-                            hasStorageAccess = hasStorageAccess,
-                            onRescan = { onAction(LibraryAction.Rescan) },
-                            onGrantAccess = onGrantAccess,
-                        )
+                    if (state.ready) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(top = 76.dp)
+                                .padding(horizontal = 12.dp),
+                        ) {
+                            LibraryEmptyState(
+                                searching = query.text.isNotBlank(),
+                                hasStorageAccess = hasStorageAccess,
+                                onRescan = { onAction(LibraryAction.Rescan) },
+                                onGrantAccess = onGrantAccess,
+                            )
+                        }
+                    } else {
+                        Box(Modifier.fillMaxSize())
                     }
                 } else {
                     val display = state.display
@@ -327,29 +348,24 @@ private fun LibraryContent(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier.fillMaxSize().testTag(LibraryTestTags.Grid),
                     ) {
-                        item(
-                            span = { GridItemSpan(maxLineSpan) },
-                            key = "quick_filters",
-                            contentType = "quickFilters",
-                        ) {
-                            LibraryQuickFilters(
-                                selected = query.filter,
-                                onSelect = { onAction(LibraryAction.FilterSelected(it)) },
-                            )
-                        }
                         // Full-text matches sit above the shelf results: when the
                         // user typed a word they are usually looking inside books.
                         if (contentHits.isNotEmpty()) {
-                            item(span = { GridItemSpan(maxLineSpan) }, contentType = "hitsHeader") {
+                            item(
+                                key = "hitsHeader",
+                                span = { GridItemSpan(maxLineSpan) },
+                                contentType = "hitsHeader",
+                            ) {
                                 Text(
                                     text = pluralStringResource(
                                         R.plurals.library_content_hits,
                                         contentHits.size,
                                         contentHits.size,
                                     ),
-                                    style = MaterialTheme.typography.titleMedium,
+                                    style = IridiumEmphasized.titleMedium,
                                     modifier = Modifier
                                         .padding(top = 8.dp, bottom = 4.dp)
+                                        .semantics { heading() }
                                         .testTag(LibraryChromeTestTags.ContentHitsHeader),
                                 )
                             }
@@ -405,24 +421,55 @@ private fun LibraryContent(
                 }
             }
         }
-        // Floating search island: overlays the grid top so showing it never
-        // pushes content down; the grid's 76dp top reserve is constant.
-        Box(
+        // Floating search island: isolated in its own scope so scroll-state
+        // color/elevation animations never recompose the grid below.
+        LibrarySearchIslandOverlay(
+            gridState = gridState,
+            queryText = query.text,
+            onTextChange = { onAction(LibraryAction.SearchTextChanged(it)) },
+        )
+    }
+}
+
+@Composable
+private fun LibrarySearchIslandOverlay(
+    gridState: LazyGridState,
+    queryText: String,
+    onTextChange: (String) -> Unit,
+) {
+    val scrolled by remember(gridState) {
+        derivedStateOf {
+            gridState.firstVisibleItemIndex > 0 ||
+                gridState.firstVisibleItemScrollOffset > 0
+        }
+    }
+    val islandColor by animateColorAsState(
+        targetValue = if (scrolled) {
+            MaterialTheme.colorScheme.surfaceContainerHighest
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        },
+        label = "searchIslandColor",
+    )
+    val islandElevation by animateDpAsState(
+        targetValue = if (scrolled) 6.dp else 0.dp,
+        label = "searchIslandElevation",
+    )
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp),
+    ) {
+        LibrarySearchIsland(
+            text = queryText,
+            onTextChange = onTextChange,
+            placeholder = stringResource(R.string.library_search_label),
+            containerColor = islandColor,
+            shadowElevation = islandElevation,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 8.dp),
-        ) {
-            LibrarySearchIsland(
-                text = query.text,
-                onTextChange = { onAction(LibraryAction.SearchTextChanged(it)) },
-                placeholder = stringResource(R.string.library_search_label),
-                containerColor = islandColor,
-                shadowElevation = islandElevation,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-            )
-        }
+                .padding(horizontal = 16.dp),
+        )
     }
 }
 

@@ -8,7 +8,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -26,6 +25,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import com.iridium.core.designsystem.IridiumEnter
 import com.iridium.core.designsystem.IridiumEnterKind
+import com.iridium.core.designsystem.IridiumLoadingIndicator
 
 /**
  * Full-screen showcase for a tapped book image (image showcase). Loads the
@@ -43,7 +43,9 @@ internal fun ReaderImageShowcase(
     LaunchedEffect(src) {
         bitmap = runCatching {
             val bytes = loadImageBytes(src) ?: return@runCatching null
-            decodeShowcaseBitmap(bytes, context)?.asImageBitmap()
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                decodeShowcaseBitmap(bytes, context)?.asImageBitmap()
+            }
         }.getOrNull()
     }
     Box(
@@ -56,7 +58,7 @@ internal fun ReaderImageShowcase(
     ) {
         val bmp = bitmap
         if (bmp == null) {
-            CircularProgressIndicator(color = Color.White)
+            IridiumLoadingIndicator(color = Color.White)
         } else {
             key(bmp) {
                 var entered by remember { mutableStateOf(false) }

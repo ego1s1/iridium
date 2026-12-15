@@ -43,17 +43,17 @@ object IridiumMotion {
     val EmphasizedDecelerate: Easing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
     val EmphasizedAccelerate: Easing = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
 
-    const val EnterScreenMs = 400
-    const val ExitScreenMs = 200
+    const val EnterScreenMs = 260
+    const val ExitScreenMs = 160
     const val ChromeAutoHideMs = 3000L
     const val PageTurnMs = 180
-    const val CoverMorphMs = 650
-    const val DoubleTapZoomMs = 500
-    const val FlingGlideMs = 500
-    const val ReaderFadeInMs = 180
-    const val ReaderFadeOutMs = 150
-    const val TabEnterMs = 450
-    const val TabExitMs = 300
+    const val CoverMorphMs = 280
+    const val DoubleTapZoomMs = 300
+    const val FlingGlideMs = 360
+    const val ReaderFadeInMs = 150
+    const val ReaderFadeOutMs = 120
+    const val TabEnterMs = 240
+    const val TabExitMs = 160
 
     /** Robert Penner ease-out quad: fast start, soft landing for pan flings. */
     val EaseOutQuad: Easing = Easing { fraction -> 1f - (1f - fraction) * (1f - fraction) }
@@ -69,7 +69,11 @@ object IridiumMotion {
 
     // Spatial: size, position, shape.
     fun <T> defaultSpatialSpec(): FiniteAnimationSpec<T> =
-        spring(stiffness = Spring.StiffnessMedium, dampingRatio = 0.6f)
+        spring(stiffness = Spring.StiffnessMedium, dampingRatio = 0.72f)
+
+    // Fast spatial: crisp micro-interactions, nav pills, and bounds changes.
+    fun <T> fastSpatialSpec(): FiniteAnimationSpec<T> =
+        spring(stiffness = Spring.StiffnessHigh, dampingRatio = 0.8f)
 
     // Effects: color, alpha, elevation.
     fun <T> defaultEffectsSpec(): FiniteAnimationSpec<T> =
@@ -84,15 +88,15 @@ object IridiumMotion {
      * with the system-bar show/hide animation running on its own clock.
      */
     fun <T> chromeEnterSpec(): FiniteAnimationSpec<T> =
-        tween(durationMillis = 280, easing = EmphasizedDecelerate)
+        tween(durationMillis = 220, easing = EmphasizedDecelerate)
 
     /** Chrome hide: quicker than enter so the exit leads. */
     fun <T> chromeExitSpec(): FiniteAnimationSpec<T> =
-        tween(durationMillis = 200, easing = EmphasizedAccelerate)
+        tween(durationMillis = 160, easing = EmphasizedAccelerate)
 
     /** Hero/shared-element morphs; a touch of bounce for delight. */
     fun <T> heroSpec(): FiniteAnimationSpec<T> =
-        spring(stiffness = Spring.StiffnessMediumLow, dampingRatio = Spring.DampingRatioLowBouncy)
+        spring(stiffness = Spring.StiffnessMedium, dampingRatio = Spring.DampingRatioLowBouncy)
 
     /** Playful expressive spring for hero moments (alias kept for parity). */
     fun <T> heroSpring(): FiniteAnimationSpec<T> = heroSpec()
@@ -100,7 +104,7 @@ object IridiumMotion {
     /** Accordion expand: spring physics with gentle bounce for sub-controls. */
     fun <T> accordionEnterSpec(): FiniteAnimationSpec<T> = spring(
         dampingRatio = Spring.DampingRatioLowBouncy,
-        stiffness = Spring.StiffnessMediumLow,
+        stiffness = Spring.StiffnessMedium,
     )
 
     /** Accordion collapse: snappy physics without bounce. */

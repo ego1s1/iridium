@@ -43,6 +43,7 @@ internal class GoogleDriveGateway(
         val list = drive.files().list()
             .setSpaces("appDataFolder")
             .setQ("name = '${DriveSyncManager.BACKUP_FILENAME}' and trashed = false")
+            .setOrderBy("modifiedTime desc")
             .setFields("files(id, modifiedTime, appProperties)")
             .execute()
         val file = list.files.firstOrNull() ?: return@withContext null

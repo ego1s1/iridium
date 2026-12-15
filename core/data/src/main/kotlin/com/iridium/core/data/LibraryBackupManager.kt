@@ -51,8 +51,10 @@ class LibraryBackupManager @Inject constructor(
                 },
             )
         }
+        val latestUpdatedAt = books.maxOfOrNull { it.updatedAt }?.takeIf { it > 0L }
+            ?: if (books.isEmpty()) 0L else System.currentTimeMillis()
         return LibraryBackupCodec.encode(
-            LibraryBackup(createdAt = System.currentTimeMillis(), books = backupBooks),
+            LibraryBackup(createdAt = latestUpdatedAt, books = backupBooks),
         )
     }
 

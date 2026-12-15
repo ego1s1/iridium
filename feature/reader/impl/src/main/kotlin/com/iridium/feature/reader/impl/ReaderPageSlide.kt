@@ -99,6 +99,15 @@ internal suspend fun capturePage(
 private val captureBuffers = arrayOfNulls<Bitmap>(2)
 private var captureSlot = 0
 
+/** Releases cached page-capture bitmaps when leaving the reader. */
+internal fun clearCaptureBuffers() {
+    for (i in captureBuffers.indices) {
+        captureBuffers[i]?.recycle()
+        captureBuffers[i] = null
+    }
+    captureSlot = 0
+}
+
 /** Only ever called from the main thread, like the capture itself. */
 private fun nextCaptureBuffer(width: Int, height: Int): Bitmap {
     val slot = captureSlot

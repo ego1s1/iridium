@@ -38,11 +38,15 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
+import com.iridium.core.designsystem.IridiumEnter
+import com.iridium.core.designsystem.IridiumEnterKind
+import com.iridium.core.designsystem.IridiumMotion
+import com.iridium.core.designsystem.LocalExpressiveMotionEnabled
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -50,6 +54,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import androidx.navigation.toRoute
 import com.iridium.core.designsystem.IridiumEmptyState
 import com.iridium.core.designsystem.IridiumHaptic
 import com.iridium.core.designsystem.IridiumIcons
@@ -59,6 +64,7 @@ import com.iridium.core.designsystem.findActivity
 import com.iridium.core.designsystem.readerEnter
 import com.iridium.core.designsystem.readerExit
 import com.iridium.core.designsystem.rememberIridiumHaptics
+import com.iridium.core.designsystem.sharedBookContainer
 import com.iridium.core.model.resolvedColors
 import com.iridium.feature.reader.api.ReaderRoute
 import kotlinx.coroutines.NonCancellable
@@ -71,9 +77,13 @@ fun NavGraphBuilder.readerScreen(onBackClick: () -> Unit) {
         exitTransition = { readerExit() },
         popEnterTransition = { readerEnter() },
         popExitTransition = { readerExit() },
-    ) {
+    ) { backStackEntry ->
+        val bookId = backStackEntry.toRoute<ReaderRoute>().bookId
         CompositionLocalProvider(LocalNavAnimatedVisibilityScope provides this) {
-            ReaderRoute(onBackClick = onBackClick)
+            ReaderRoute(
+                onBackClick = onBackClick,
+                modifier = Modifier.sharedBookContainer(bookId),
+            )
         }
     }
 }
@@ -227,7 +237,7 @@ internal fun ReaderScreen(
     // snapshot taken while the view was at rest (paged layout snaps scroll
     // offsets to page boundaries, so the document itself cannot be animated).
     val density = LocalDensity.current
-    val screenWidthPx = with(density) { LocalConfiguration.current.screenWidthDp.dp.toPx() }
+    val screenWidthPx = LocalWindowInfo.current.containerSize.width.toFloat()
     val slideShift = remember { Animatable(0f) }
     var slideDir by remember { mutableStateOf(1f) }
     var outgoingPage by remember { mutableStateOf<ImageBitmap?>(null) }
@@ -235,7 +245,8 @@ internal fun ReaderScreen(
     var sliding by remember { mutableStateOf(false) }
     // Paged only, so the page-turn slide is always active.
     val slideEnabled = true
-    val pageFillArgb = state.prefs.resolvedColors().first
+    val resolvedColors = remember(state.prefs) { state.prefs.resolvedColors() }
+    val pageFillArgb = resolvedColors.first
     val chromeTopPx = WindowInsets.statusBarsIgnoringVisibility.getTop(density).toInt() +
         with(density) { ChromeTopStrip.toPx() }.toInt()
     val chromeBottomPx = WindowInsets.navigationBarsIgnoringVisibility.getBottom(density).toInt() +
@@ -247,12 +258,13 @@ internal fun ReaderScreen(
         outgoingPage = capturePage(
             activity = activity,
             view = navigatorView,
-            blankTopPx = chromeTopPx,
-            blankBottomPx = chromeBottomPx,
+            blankTopPx = if (state.chromeVisible) chromeTopPx else 0,
+            blankBottomPx = if (state.chromeVisible) chromeBottomPx else 0,
             fillArgb = pageFillArgb,
         )?.asImageBitmap()
     }
 
+    val expressiveMotion = LocalExpressiveMotionEnabled.current
     LaunchedEffect(turnPulse.id) {
         if (!slideEnabled || turnPulse.id == 0L) return@LaunchedEffect
         sliding = true
@@ -265,11 +277,11 @@ internal fun ReaderScreen(
             slideShift.snapTo(slideDir * screenWidthPx)
             slideShift.animateTo(
                 0f,
-                // Ease-out tween on the frame clock: every vsync (16.7 ms at
-                // 60 Hz, 8.3 ms at 120 Hz) produces one layer offset and no
-                // recomposition, since the offsets are read inside
-                // graphicsLayer blocks.
-                tween(durationMillis = PageTurnDurationMs, easing = EaseOut),
+                if (expressiveMotion) {
+                    IridiumMotion.pageTurnSpec()
+                } else {
+                    IridiumMotion.calmFadeSpec()
+                },
             )
         } finally {
             // Rapid taps cancel this effect mid-glide: the page must never be
@@ -282,7 +294,7 @@ internal fun ReaderScreen(
         refreshSnapshot()
     }
 
-    LaunchedEffect(sessionReady, navigatorView, slideEnabled, state.prefs, state.contentReady) {
+    LaunchedEffect(sessionReady, navigatorView, slideEnabled, state.prefs, state.contentReady, state.positionIndex) {
         if (sessionReady && slideEnabled && navigatorView != null && state.contentReady) {
             // Let the settled frame paint before capturing it.
             kotlinx.coroutines.delay(PageSnapshotSettleMs)
@@ -307,7 +319,7 @@ internal fun ReaderScreen(
         brightness = state.prefs.brightness,
         keepScreenOn = state.prefs.keepScreenOn,
         theme = state.prefs.theme,
-        pageBackgroundArgb = state.prefs.resolvedColors().first,
+        pageBackgroundArgb = pageFillArgb,
     )
 
     // Full-bleed reader: the book fills the whole window and the chrome floats
@@ -316,7 +328,7 @@ internal fun ReaderScreen(
     // The root is painted the resolved page color so transparent system bars,
     // letterboxing and overscroll all match the book instead of leaking the
     // dark app surface as mismatched strips.
-    val pageBg = Color(state.prefs.resolvedColors().first)
+    val pageBg = Color(pageFillArgb)
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -465,12 +477,20 @@ internal fun ReaderScreen(
             )
         }
     }
-    if (shownImage != null) {
-        ReaderImageShowcase(
-            src = shownImage,
-            loadImageBytes = loadImageBytes,
-            onDismiss = { onAction(ReaderAction.DismissImage) },
-        )
+    var lastShownImage by remember { mutableStateOf<String?>(null) }
+    if (shownImage != null) lastShownImage = shownImage
+    androidx.compose.animation.AnimatedVisibility(
+        visible = shownImage != null,
+        enter = IridiumEnter.enter(IridiumEnterKind.FADE),
+        exit = IridiumEnter.exit(IridiumEnterKind.FADE),
+    ) {
+        lastShownImage?.let { img ->
+            ReaderImageShowcase(
+                src = img,
+                loadImageBytes = loadImageBytes,
+                onDismiss = { onAction(ReaderAction.DismissImage) },
+            )
+        }
     }
     if (showAddDialog) {
         AddHighlightDialog(

@@ -36,7 +36,8 @@ fun IridiumProgressBar(
             Modifier
         },
     )
-    if (animated) {
+    val expressiveMotion = LocalExpressiveMotionEnabled.current
+    if (animated && expressiveMotion) {
         LinearWavyProgressIndicator(
             progress = progress,
             color = MaterialTheme.colorScheme.primary,

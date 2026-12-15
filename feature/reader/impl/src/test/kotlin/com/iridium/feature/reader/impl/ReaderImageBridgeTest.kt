@@ -8,15 +8,15 @@ class ReaderImageBridgeTest {
     @Test
     fun `image tap script reports src to the bridge`() {
         val js = ReaderImageBridge.imageTapScript()
-        assertTrue(js.contains("querySelectorAll('img')"))
+        assertTrue(js.contains("document.addEventListener('click'"))
         assertTrue(js.contains("IridiumReader.onImageTap"))
-        assertTrue(js.contains("currentSrc || this.src"))
+        assertTrue(js.contains("img.currentSrc || img.src"))
     }
 
     @Test
-    fun `script binds each image once`() {
+    fun `script binds document delegation once`() {
         val js = ReaderImageBridge.imageTapScript()
-        assertTrue(js.contains("data-iridium-image-bound"))
+        assertTrue(js.contains("__iridiumImageDelegated"))
         // Link-wrapped images defer to normal link handling.
         assertTrue(js.contains("closest('a[href]')"))
     }

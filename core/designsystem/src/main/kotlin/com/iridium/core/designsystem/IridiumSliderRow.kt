@@ -153,24 +153,32 @@ fun IridiumSquigglyTrack(
     inactiveTrackColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
     stopIndicatorColor: Color = MaterialTheme.colorScheme.outlineVariant,
 ) {
+    val expressiveMotion = LocalExpressiveMotionEnabled.current
     val isDragging = sliderState.isDragging
-    val targetAmplitude = if (isDragging) 4.5.dp else 3.dp
+    val targetAmplitude = if (isDragging && expressiveMotion) 4.5.dp else 3.dp
     val amplitude by animateDpAsState(
         targetValue = targetAmplitude,
-        animationSpec = IridiumMotion.defaultSpatialSpec(),
+        animationSpec = if (expressiveMotion) IridiumMotion.defaultSpatialSpec() else IridiumMotion.calmFadeSpec(),
         label = "squigglyAmp",
     )
 
-    val infiniteTransition = rememberInfiniteTransition(label = "squigglyWave")
-    val phase by infiniteTransition.animateFloat(
-        initialValue = 0f,
-        targetValue = (2 * PI).toFloat(),
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2200, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "squigglyPhase",
-    )
+    val phase = if (expressiveMotion) {
+        val infiniteTransition = rememberInfiniteTransition(label = "squigglyWave")
+        val animatedPhase by infiniteTransition.animateFloat(
+            initialValue = 0f,
+            targetValue = (2 * PI).toFloat(),
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 2200, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart,
+            ),
+            label = "squigglyPhase",
+        )
+        animatedPhase
+    } else {
+        0f
+    }
+
+    val path = remember { Path() }
 
     Canvas(
         modifier = modifier
@@ -204,7 +212,7 @@ fun IridiumSquigglyTrack(
         // Active track (left of thumb)
         val activeEnd = (thumbX - thumbGapPx).coerceAtLeast(0f)
         if (activeEnd > 4.dp.toPx()) {
-            val path = Path()
+            path.reset()
             path.moveTo(0f, centerY)
             val step = 2.dp.toPx().coerceAtLeast(2f)
             var currentX = 0f

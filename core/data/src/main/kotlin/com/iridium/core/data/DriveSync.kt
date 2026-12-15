@@ -70,7 +70,8 @@ class DriveSyncManager @Inject constructor(
         val gateway = safeCatching { gatewayFactory.create(accountEmail) }.getOrNull()
             ?: return@withContext DriveSyncResult.Failed("Drive unavailable")
         val localJson = backup.snapshot()
-        val localAt = safeCatching { LibraryBackupCodec.decode(localJson).createdAt }.getOrDefault(0L)
+        val decodedLocal = safeCatching { LibraryBackupCodec.decode(localJson) }.getOrNull()
+        val localAt = decodedLocal?.createdAt ?: 0L
         val remote = safeCatching { gateway.findBackup() }.getOrNull()
         return@withContext when (decideSync(localAt, remote?.createdAt)) {
             SyncDecision.UP_TO_DATE -> DriveSyncResult.UpToDate
@@ -78,7 +79,7 @@ class DriveSyncManager @Inject constructor(
                 val saved = safeCatching {
                     gateway.upload(BACKUP_FILENAME, localJson, remote?.fileId)
                 }.getOrNull() ?: return@withContext DriveSyncResult.Failed("Upload failed")
-                val count = safeCatching { LibraryBackupCodec.decode(localJson).books.size }.getOrDefault(0)
+                val count = decodedLocal?.books?.size ?: 0
                 if (saved.createdAt <= 0) DriveSyncResult.Failed("Upload failed")
                 else DriveSyncResult.Uploaded(count)
             }

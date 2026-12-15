@@ -11,7 +11,6 @@ import com.iridium.core.common.safeCatching
 import com.iridium.core.data.LocatorStrings
 import com.iridium.core.data.BookOpener
 import com.iridium.core.data.BooksRepository
-import com.iridium.core.data.ChapterLayoutStore
 import com.iridium.core.data.OpenResult
 import com.iridium.core.datastore.ApplicationScope
 import com.iridium.core.datastore.IridiumPreferencesDataSource
@@ -45,6 +44,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -69,8 +69,6 @@ class ReaderViewModel @Inject constructor(
     private val preferences: IridiumPreferencesDataSource,
     private val opener: BookOpener,
     private val dictionaryLookup: DictionaryLookup,
-    private val layoutStore: ChapterLayoutStore,
-    private val viewport: ReaderViewportProvider,
     private val store: ReaderSessionStore,
     @ApplicationScope private val appScope: CoroutineScope,
 ) : ViewModel() {
@@ -111,9 +109,6 @@ class ReaderViewModel @Inject constructor(
 
     /** Fixed page-turn ceiling; see [TurnRateLimiter] for the chosen rate. */
     private val turnLimiter = TurnRateLimiter()
-
-    /** Debounced writer for the learned page counts (see [scheduleLayoutSave]). */
-    private var layoutSaveJob: Job? = null
 
     /**
      * Tap-time page-turn pulses (+1 forward, -1 backward), emitted the moment
@@ -241,7 +236,8 @@ class ReaderViewModel @Inject constructor(
                 )
             }
         }
-    }.catch { error ->
+    }.distinctUntilChanged()
+    .catch { error ->
         // A failure in any upstream flow would otherwise cancel the state
         // flow and leave the reader on the loading screen forever.
         if (error is kotlinx.coroutines.CancellationException) throw error
@@ -279,49 +275,24 @@ class ReaderViewModel @Inject constructor(
                 repository.updateProgress(bookId, persisted, LocatorStrings.encode(locator))
             }
         }
-        viewModelScope.launch { observeLayout() }
+        viewModelScope.launch {
+            combine(
+                navigatorAttached,
+                store.latestLocator.map { it?.href?.toString()?.substringBefore('#') }.distinctUntilChanged(),
+            ) { attached, href -> if (attached) href else null }
+                .filterNotNull()
+                .distinctUntilChanged()
+                .collect {
+                    safeCatching {
+                        store.navigator?.evaluateJavascript(ReaderImageBridge.imageTapScript())
+                    }
+                }
+        }
         // Chrome visibility is driven only by explicit toggles and the idle
         // timer. Page turns never hide it: the locator echo arrives after the
         // navigator settles, so hiding from it made the chrome vanish in the
         // middle of a tapping sequence.
         chrome.scheduleHide()
-    }
-
-    /**
-     * Keeps the page counter's layout fingerprint in step with the settings.
-     *
-     * The key only changes when something that moves a line break changes, so
-     * a cosmetic edit (dim, night light, brightness) keeps the learned page
-     * counts. When it does change, the counts for that typography are loaded
-     * from disk instead of being re-derived from the current chapter.
-     */
-    private suspend fun observeLayout() {
-        prefsFlow
-            .map { prefs -> ReaderLayoutKey.of(prefs, viewport.current()) }
-            .distinctUntilChanged()
-            .collect { key ->
-                positions.applyLayout(key)
-                val saved = safeCatching { layoutStore.load(bookId, key) }
-                    .getOrDefault(emptyMap())
-                positions.restorePersisted(key, saved)
-            }
-    }
-
-    /**
-     * Saves the learned chapter pagination once it settles. Debounced because
-     * a chapter report and a turn often land together, and the write would
-     * otherwise repeat for every step.
-     */
-    private fun scheduleLayoutSave() {
-        if (!positions.hasChapterPages) return
-        layoutSaveJob?.cancel()
-        layoutSaveJob = viewModelScope.launch {
-            delay(LAYOUT_SAVE_DEBOUNCE_MS)
-            val key = positions.currentLayoutKey
-            if (key.isEmpty()) return@launch
-            val pages = positions.snapshotChapterPages()
-            safeCatching { layoutStore.save(bookId, key, pages) }
-        }
     }
 
     // UI actions
@@ -510,13 +481,22 @@ class ReaderViewModel @Inject constructor(
      * relative, so matching falls back to the file name.
      */
     private fun locatorForHref(publication: Publication, href: String): Locator? {
-        val target = href.substringAfterLast('/').substringBefore('#')
-        if (target.isEmpty()) return null
+        val base = href.substringBefore('#').trimStart('/')
+        val fragment = href.substringAfter('#', missingDelimiterValue = "").takeIf { it.isNotEmpty() }
+        val targetFile = base.substringAfterLast('/')
+        if (targetFile.isEmpty()) return null
         val candidates = publication.readingOrder + publication.tableOfContents
         val link = candidates.firstOrNull {
-            it.href.toString().substringAfterLast('/').substringBefore('#') == target
+            it.href.toString().substringBefore('#').trimStart('/') == base
+        } ?: candidates.firstOrNull {
+            it.href.toString().substringAfterLast('/').substringBefore('#') == targetFile
         } ?: return null
-        return runCatching { publication.locatorFromLink(link) }.getOrNull()
+        val baseLocator = runCatching { publication.locatorFromLink(link) }.getOrNull() ?: return null
+        return if (fragment != null) {
+            baseLocator.copyWithLocations(fragments = listOf(fragment))
+        } else {
+            baseLocator
+        }
     }
 
     /**
@@ -593,12 +573,6 @@ class ReaderViewModel @Inject constructor(
                 // Image-showcase bridge: wire taps in the freshly loaded document.
                 safeCatching { store.navigator?.evaluateJavascript(ReaderImageBridge.imageTapScript()) }
             }
-            is ReaderSessionEvent.PageChanged -> {
-                // Exact rendered pages for this chapter. No measurement, no
-                // timers: the navigator reports this itself.
-                positions.onPageChanged(event.href, event.pageIndex, event.totalPages)
-                scheduleLayoutSave()
-            }
             is ReaderSessionEvent.DecorationTapped -> {
                 chrome.showHighlightsForDecoration(event.decorationId)
             }
@@ -657,12 +631,9 @@ class ReaderViewModel @Inject constructor(
         chrome.scheduleHide()
 
         if (!turnLimiter.tryAcquire(clock.uptimeNow())) return false
-        positions.onTurnRequested(direction)
         _pageTurns.tryEmit(direction)
         viewModelScope.launch {
-            val moved = positions.completeTurn(forward = direction > 0)
-            // Book ends refuse the step: take the optimistic page back.
-            if (!moved) positions.onTurnRefused()
+            positions.completeTurn(forward = direction > 0)
         }
         return true
     }
@@ -760,13 +731,24 @@ class ReaderViewModel @Inject constructor(
         val nav = store.navigator ?: return
         // closeToc() also restarts the idle timer, so no separate scheduleHide.
         chrome.closeToc()
-        val link = publication.tableOfContents.firstOrNull {
-            it.href.toString().substringBefore('#') == entry.href.substringBefore('#') ||
-                entry.href.substringBefore('#').endsWith(it.href.toString().substringBefore('#'))
-        } ?: return
+        val target = entry.href.substringBefore('#')
+        val link = findTocLink(publication.tableOfContents, target) ?: return
         val locator = runCatching { publication.locatorFromLink(link) }.getOrNull() ?: return
         positions.markProgrammaticNav()
         nav.go(locator)
+    }
+
+    private fun findTocLink(
+        links: List<org.readium.r2.shared.publication.Link>,
+        targetHref: String,
+    ): org.readium.r2.shared.publication.Link? {
+        for (link in links) {
+            val candidate = link.href.toString().substringBefore('#')
+            if (candidate == targetHref || targetHref.endsWith(candidate)) return link
+            val nested = findTocLink(link.children, targetHref)
+            if (nested != null) return nested
+        }
+        return null
     }
 
     override fun onCleared() {
@@ -809,9 +791,6 @@ class ReaderViewModel @Inject constructor(
         const val LOCATOR_HIDE_GRACE_MS = 1500L
 
         const val LOCATOR_SAVE_DEBOUNCE_MS = 500L
-
-        /** Settles the learned page counts before writing them down. */
-        const val LAYOUT_SAVE_DEBOUNCE_MS = 700L
 
         /** Upper bound on waiting for the first page before loading the rest. */
         const val SECONDARY_DATA_WAIT_MS = 8_000L

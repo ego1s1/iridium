@@ -12,9 +12,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * Page index resolution. The navigator reports the exact page it just laid
- * out; anything that derives a page number from the position table alone is a
- * bug (the table is font-independent and chunks text, not layouts).
+ * Fixed page index resolution against the publication position table.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -24,79 +22,39 @@ class ReaderPositionTrackerTest {
     private val tracker = ReaderPositionTracker(store, FakeClock())
 
     @Test
-    fun `one page step advances the counter by exactly one`() {
-        tracker.replaceAll(List(3) { locator(href = "ch1.xhtml", progression = it / 3.0) })
-        tracker.onPageChanged("ch1.xhtml", pageIndex = 0, totalPages = 3)
-        store.onLocator(locator("ch1.xhtml", 0.0))
-        assertEquals(0 to 3, tracker.indexAndCount())
+    fun `explicit position resolves directly to 0-based index`() {
+        tracker.replaceAll(List(10) { locator(href = "ch1.xhtml", progression = it / 10.0, position = it + 1) })
+        store.onLocator(locator("ch1.xhtml", 0.0, position = 1))
+        assertEquals(0 to 10, tracker.indexAndCount())
 
-        tracker.onPageChanged("ch1.xhtml", pageIndex = 1, totalPages = 3)
-        assertEquals(1 to 3, tracker.indexAndCount())
+        store.onLocator(locator("ch1.xhtml", 0.4, position = 5))
+        assertEquals(4 to 10, tracker.indexAndCount())
 
-        tracker.onPageChanged("ch1.xhtml", pageIndex = 2, totalPages = 3)
-        assertEquals(2 to 3, tracker.indexAndCount())
+        store.onLocator(locator("ch1.xhtml", 0.9, position = 10))
+        assertEquals(9 to 10, tracker.indexAndCount())
     }
 
     @Test
-    fun `a tap advances immediately and the navigator value replaces it`() {
-        tracker.replaceAll(List(5) { locator(href = "ch1.xhtml", progression = it / 5.0) })
-        tracker.onPageChanged("ch1.xhtml", pageIndex = 0, totalPages = 5)
-
-        tracker.onTurnRequested(1)
-        assertEquals(1 to 5, tracker.indexAndCount())
-
-        // The navigator confirms the same page: no jump, no snap-back.
-        tracker.onPageChanged("ch1.xhtml", pageIndex = 1, totalPages = 5)
-        assertEquals(1 to 5, tracker.indexAndCount())
-    }
-
-    @Test
-    fun `a refused turn reverts to the real page`() {
-        tracker.replaceAll(List(3) { locator(href = "ch1.xhtml", progression = it / 3.0) })
-        tracker.onPageChanged("ch1.xhtml", pageIndex = 1, totalPages = 3)
-
-        tracker.onTurnRequested(1)
-        assertEquals(2 to 3, tracker.indexAndCount())
-
-        // End of book: the navigator never moved.
-        tracker.onTurnRefused()
-        assertEquals(1 to 3, tracker.indexAndCount())
-    }
-
-    @Test
-    fun `opening mid-chapter places the page from its progression`() {
-        tracker.applyLayout("layout-a")
-        tracker.replaceAll(List(3) { locator(href = "ch1.xhtml", progression = it / 3.0) })
-        tracker.restorePersisted("layout-a", mapOf("ch1.xhtml" to 10))
-
-        // No page event yet (the navigator has not reported): the saved
-        // locator's in-chapter progression is the best available answer.
-        store.onLocator(locator("ch1.xhtml", 0.5))
-        assertEquals(5 to 10, tracker.indexAndCount())
-    }
-
-    @Test
-    fun `position counts preserve chapter order and estimate totals`() {
+    fun `locator without explicit position resolves by chapter href and progression`() {
         tracker.replaceAll(
             listOf(
                 locator("ch1.xhtml", 0.0),
-                locator("ch2.xhtml", 0.0),
                 locator("ch1.xhtml", 0.5),
+                locator("ch2.xhtml", 0.0),
                 locator("ch2.xhtml", 0.5),
-                locator("ch1.xhtml", 1.0),
+                locator("ch2.xhtml", 0.9),
             ),
         )
-        tracker.onPageChanged("ch1.xhtml", pageIndex = 0, totalPages = 6)
-        store.onLocator(locator("ch2.xhtml", 0.5))
 
-        // Three positions in chapter one give a two-pages-per-position ratio;
-        // chapter two's two positions are therefore estimated at four pages.
-        assertEquals(8 to 10, tracker.indexAndCount())
+        store.onLocator(locator("ch2.xhtml", 0.6))
+        assertEquals(3 to 5, tracker.indexAndCount())
+
+        store.onLocator(locator("ch2.xhtml#sec1", 0.95))
+        assertEquals(4 to 5, tracker.indexAndCount())
     }
 
     @Test
-    fun `a chapter without progression resolves to its first page`() {
-        tracker.applyLayout("layout-a")
+    fun `a chapter without progression resolves to its first fixed page`() {
         tracker.replaceAll(
             listOf(
                 locator("ch1.xhtml", null),
@@ -105,11 +63,16 @@ class ReaderPositionTrackerTest {
                 locator("ch2.xhtml", 0.9),
             ),
         )
-        tracker.restorePersisted("layout-a", mapOf("ch1.xhtml" to 5))
 
         store.onLocator(locator("ch2.xhtml", null))
-        // ch1's 5 pages land before ch2; ch2 starts at its first page.
-        assertEquals(5 to 10, tracker.indexAndCount())
+        assertEquals(2 to 4, tracker.indexAndCount())
+    }
+
+    @Test
+    fun `unknown href falls back to totalProgression`() {
+        tracker.replaceAll(List(5) { locator(href = "ch1.xhtml", progression = it / 5.0) })
+        store.onLocator(locator("other.xhtml", progression = null, totalProgression = 0.5))
+        assertEquals(2 to 5, tracker.indexAndCount())
     }
 
     @Test
@@ -138,15 +101,20 @@ class ReaderPositionTrackerTest {
         assertEquals(null, tracker.chapterTitle(listOf(TocEntry("Text/ch1.xhtml", "One"))))
     }
 
-    private fun locator(href: String, progression: Double?): Locator = Locator(
+    private fun locator(
+        href: String,
+        progression: Double?,
+        position: Int? = null,
+        totalProgression: Double? = progression,
+    ): Locator = Locator(
         href = Url(href)!!,
         mediaType = MediaType.XHTML,
         title = null,
         locations = Locator.Locations(
             fragments = emptyList(),
             progression = progression,
-            position = null,
-            totalProgression = progression,
+            position = position,
+            totalProgression = totalProgression,
         ),
         text = Locator.Text(),
     )

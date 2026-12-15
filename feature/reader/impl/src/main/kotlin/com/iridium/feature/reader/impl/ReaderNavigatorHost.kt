@@ -53,16 +53,23 @@ internal fun NavigatorHost(
 
     LaunchedEffect(bookId, containerId, sessionReady) {
         val fm = activity.supportFragmentManager
-        if (fm.findFragmentByTag(tag) != null || fm.findFragmentById(containerId) != null) {
+        if (fm.findFragmentByTag(tag) != null) {
             return@LaunchedEffect
         }
+        val existing = fm.findFragmentById(containerId)
         val fragment = ReaderHostFragment.newInstance()
         if (fm.isStateSaved) {
             // The activity already saved state (e.g. opening during a
             // restore): commitNow would throw, so allow state loss.
-            fm.beginTransaction().add(containerId, fragment, tag).commitAllowingStateLoss()
+            fm.beginTransaction().apply {
+                if (existing != null) remove(existing)
+                add(containerId, fragment, tag)
+            }.commitAllowingStateLoss()
         } else {
-            fm.commitNow { add(containerId, fragment, tag) }
+            fm.commitNow {
+                if (existing != null) remove(existing)
+                add(containerId, fragment, tag)
+            }
         }
     }
 
@@ -72,6 +79,7 @@ internal fun NavigatorHost(
             // restores the navigator itself into the stable container id —
             // only detach when truly leaving the reader.
             if (activity.isChangingConfigurations || activity.isFinishing) return@onDispose
+            clearCaptureBuffers()
             // Leaving the reader: detach the navigator so a stale WebView never
             // lingers behind the library. commitAllowingStateLoss (not
             // commitNow) avoids throwing if the host already saved state.

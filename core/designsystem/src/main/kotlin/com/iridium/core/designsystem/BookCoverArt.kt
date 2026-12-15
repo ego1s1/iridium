@@ -1,5 +1,6 @@
 package com.iridium.core.designsystem
 
+import android.content.Context
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,9 +19,11 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
+import coil3.request.allowRgb565
 import coil3.request.crossfade
 import coil3.size.Precision
 import coil3.size.Scale
@@ -77,15 +80,11 @@ fun BookCoverArt(
             "$coverPath@$version#$sizeTag"
         }
         val request = remember(coverKey) {
-            ImageRequest.Builder(appContext)
-                .data(File(coverPath))
-                .memoryCacheKey(coverKey)
-                .memoryCachePolicy(CachePolicy.ENABLED)
-                .diskCachePolicy(CachePolicy.DISABLED)
-                .crossfade(false)
-                .precision(Precision.INEXACT)
-                .scale(Scale.FILL)
-                .build()
+            buildCoverRequest(
+                appContext = appContext,
+                coverPath = coverPath,
+                coverKey = coverKey,
+            )
         }
         AsyncImage(
             model = request,
@@ -108,6 +107,49 @@ fun BookCoverArt(
         )
     }
 }
+
+/** Enqueues a cover into Coil's memory cache ahead of scroll arrival. */
+fun prefetchBookCover(
+    context: Context,
+    coverPath: String?,
+    version: Long = 0L,
+    sizeTag: String = "grid",
+    widthPx: Int = 360,
+    heightPx: Int = 540,
+) {
+    if (coverPath == null) return
+    val appContext = context.applicationContext
+    val coverKey = "$coverPath@$version#$sizeTag"
+    SingletonImageLoader.get(appContext).enqueue(
+        buildCoverRequest(
+            appContext = appContext,
+            coverPath = coverPath,
+            coverKey = coverKey,
+            widthPx = widthPx,
+            heightPx = heightPx,
+        ),
+    )
+}
+
+private fun buildCoverRequest(
+    appContext: Context,
+    coverPath: String,
+    coverKey: String,
+    widthPx: Int? = null,
+    heightPx: Int? = null,
+): ImageRequest = ImageRequest.Builder(appContext)
+    .data(File(coverPath))
+    .apply {
+        if (widthPx != null && heightPx != null) size(widthPx, heightPx)
+    }
+    .memoryCacheKey(coverKey)
+    .memoryCachePolicy(CachePolicy.ENABLED)
+    .diskCachePolicy(CachePolicy.DISABLED)
+    .allowRgb565(true)
+    .crossfade(false)
+    .precision(Precision.INEXACT)
+    .scale(Scale.FILL)
+    .build()
 
 private class CenteredVectorPainter(
     private val painter: Painter,

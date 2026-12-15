@@ -37,8 +37,8 @@ internal class RoomChapterLayoutStore @Inject constructor(
 
     override suspend fun save(bookId: String, layoutKey: String, pages: Map<String, Int>) {
         if (layoutKey.isEmpty() || pages.isEmpty()) return
-        dao.upsert(
-            ChapterLayoutEntity(
+        dao.upsertAndPrune(
+            row = ChapterLayoutEntity(
                 bookId = bookId,
                 layoutKey = layoutKey,
                 pagesJson = JSONObject().also { json ->
@@ -46,8 +46,8 @@ internal class RoomChapterLayoutStore @Inject constructor(
                 }.toString(),
                 updatedAt = clock.wallNow(),
             ),
+            keep = KEEP_LAYOUTS,
         )
-        dao.prune(bookId, KEEP_LAYOUTS)
     }
 
     private fun decode(raw: String): Map<String, Int> {

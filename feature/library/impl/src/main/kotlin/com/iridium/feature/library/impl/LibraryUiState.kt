@@ -33,6 +33,8 @@ data class LibraryUiState(
     val menuBook: Book? = null,
     /** True while the menu's remove-confirm dialog is showing. */
     val menuDeleteConfirm: Boolean = false,
+    /** True once Room has emitted the initial cached shelf snapshot. */
+    val ready: Boolean = true,
 ) {
     val isEmpty: Boolean get() = books.isEmpty()
 }

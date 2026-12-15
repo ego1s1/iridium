@@ -3,9 +3,12 @@ package com.iridium.core.data
 import com.iridium.core.common.IoDispatcher
 import com.iridium.core.database.BookDao
 import com.iridium.core.database.ChapterTextDao
-import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.withContext
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 /** Full-text chapter search: extract → index → round-robin query. */
 internal class ContentSearchUseCase @Inject constructor(
@@ -15,20 +18,25 @@ internal class ContentSearchUseCase @Inject constructor(
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) {
 
+    private val indexMutexes = ConcurrentHashMap<String, Mutex>()
+
     /** Extracts and indexes a book's chapter text. Returns chapters indexed (0 when unsupported/unreadable). */
     suspend fun indexBookContent(bookId: String): Int = withContext(ioDispatcher) {
-        val row = bookDao.getById(bookId) ?: return@withContext 0
-        val toc = row.tocEntries()
-        val chapters = runCatching {
-            chapterIndexer.extract(bookId, row.sourcePath, row.sourceDisplayName, toc)
-        }.getOrDefault(emptyList())
+        val lock = indexMutexes.getOrPut(bookId) { Mutex() }
+        lock.withLock {
+            val row = bookDao.getById(bookId) ?: return@withContext 0
+            val toc = row.tocEntries()
+            val chapters = runCatching {
+                chapterIndexer.extract(bookId, row.sourcePath, row.sourceDisplayName, toc)
+            }.getOrDefault(emptyList())
 
-        // Never wipe a good index for a failed extract (unmounted file,
-        // transient parse error): the atomic replace below only runs when
-        // there is something to replace with.
-        if (chapters.isEmpty()) return@withContext 0
-        chapterTextDao.replaceForBook(bookId, chapters)
-        chapters.size
+            // Never wipe a good index for a failed extract (unmounted file,
+            // transient parse error): the atomic replace below only runs when
+            // there is something to replace with.
+            if (chapters.isEmpty()) return@withContext 0
+            chapterTextDao.replaceForBook(bookId, chapters)
+            chapters.size
+        }
     }
 
     /** True when a book already has chapter text in the search index. */

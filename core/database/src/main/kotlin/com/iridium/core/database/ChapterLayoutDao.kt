@@ -2,6 +2,7 @@ package com.iridium.core.database
 
 import androidx.room.Dao
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Upsert
 
 /**
@@ -23,6 +24,15 @@ interface ChapterLayoutDao {
 
     @Query("DELETE FROM chapter_layouts WHERE bookId = :bookId")
     suspend fun deleteForBook(bookId: String)
+
+    @Query("DELETE FROM chapter_layouts WHERE bookId IN (:bookIds)")
+    suspend fun deleteForBooks(bookIds: List<String>)
+
+    @Transaction
+    suspend fun upsertAndPrune(row: ChapterLayoutEntity, keep: Int) {
+        upsert(row)
+        prune(row.bookId, keep)
+    }
 
     /**
      * Keeps only the [keep] most recently written layouts for a book. A

@@ -28,7 +28,7 @@ class MainNavigatorTest {
                 MainNavigator(selectedTab = 0, onSelectTab = { selected = it })
             }
         }
-        composeTestRule.onNodeWithTag(MainTestTags.HistoryTab).performClick()
+        composeTestRule.onNodeWithTag(MainTestTags.StatsTab).performClick()
         assertEquals(1, selected)
 
         composeTestRule.onNodeWithTag(MainTestTags.SettingsTab).performClick()

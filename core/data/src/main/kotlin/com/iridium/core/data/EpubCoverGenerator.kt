@@ -33,12 +33,12 @@ internal class EpubCoverGenerator @Inject constructor(
                 val dest = File(coversDir, "$coverId.jpg")
                 // Atomic write: a crash mid-compress must not leave a
                 // truncated cover that the fast path then trusts forever.
-                val tmp = File(coversDir, "$coverId.tmp")
-                FileOutputStream(tmp).use { out ->
+                val tmp = File.createTempFile("$coverId-", ".tmp", coversDir)
+                val compressed = FileOutputStream(tmp).buffered().use { out ->
                     bitmap.compress(Bitmap.CompressFormat.JPEG, COVER_QUALITY, out)
                 }
                 bitmap.recycle()
-                if (!tmp.renameTo(dest)) {
+                if (!compressed || !tmp.renameTo(dest)) {
                     tmp.delete()
                     return@withContext null
                 }

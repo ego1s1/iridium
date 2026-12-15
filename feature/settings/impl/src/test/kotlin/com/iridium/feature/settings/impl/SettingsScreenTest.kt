@@ -86,8 +86,8 @@ class SettingsScreenTest {
         composeTestRule.onNodeWithText("System").assertIsDisplayed()
         composeTestRule.onNodeWithText("Light").assertIsDisplayed()
         composeTestRule.onNodeWithText("Dark").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Wallpaper color").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Pure black").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Wallpaper color").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText("Pure black").performScrollTo().assertIsDisplayed()
         // Anchor the outer scroll below the picker first: a node inside the
         // nested horizontal picker row cannot drive the outer scroll itself,
         // so scroll to Motion (next card down) to bring the row into view.

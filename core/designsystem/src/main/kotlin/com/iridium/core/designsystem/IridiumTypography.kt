@@ -99,7 +99,7 @@ val IridiumTypography = baseline.copy(
         lineHeight = 24.sp,
     ),
     titleSmall = baseline.titleSmall.heading(),
-    bodyLarge = baseline.bodyLarge.heading().copy(
+    bodyLarge = baseline.bodyLarge.body().copy(
         fontSize = 16.sp,
         lineHeight = 24.sp,
     ),

@@ -76,14 +76,19 @@ class SettingsViewModel @Inject constructor(
         driveSignIn.emailFromResult(data)?.let(::onDriveSignedIn)
     }
 
+    private var syncJob: Job? = null
+
     fun onDriveSignOut() {
+        syncJob?.cancel()
+        syncJob = null
         driveSignIn.signOut()
         viewModelScope.launch { preferences.setDriveAccount(null) }
     }
 
     fun onSyncNow() {
+        if (syncJob?.isActive == true) return
         val email = driveAccount.value ?: return
-        viewModelScope.launch {
+        syncJob = viewModelScope.launch {
             _syncMessage.value = when (val result = sync.syncNow(email)) {
                 DriveSyncResult.SignedOut -> null
                 DriveSyncResult.UpToDate -> "Already up to date"

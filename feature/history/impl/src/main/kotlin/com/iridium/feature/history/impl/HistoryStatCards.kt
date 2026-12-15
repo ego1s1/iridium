@@ -42,7 +42,7 @@ internal fun ReadingTimeHeroCard(
     modifier: Modifier = Modifier,
 ) {
     Surface(
-        shape = RoundedCornerShape(24.dp),
+        shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.primaryContainer,
         tonalElevation = 2.dp,
         modifier = modifier,
@@ -90,7 +90,7 @@ internal fun CompanionStatCard(
     modifier: Modifier = Modifier,
 ) {
     Surface(
-        shape = RoundedCornerShape(24.dp),
+        shape = MaterialTheme.shapes.extraLarge,
         color = containerColor,
         tonalElevation = 2.dp,
         modifier = modifier,

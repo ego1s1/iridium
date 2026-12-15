@@ -21,6 +21,7 @@
     <string name="library_card_more_actions">More actions</string>
     <string name="library_card_unreadable">Can\'t read</string>
     <string name="library_card_bookmarked">Bookmarked</string>
+    <string name="library_sheet_filter">Filter</string>
     <string name="library_sheet_sort_by">Sort by</string>
     <string name="library_sheet_display">Display</string>
     <string name="library_sheet_columns">Grid columns</string>

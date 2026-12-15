@@ -89,28 +89,13 @@ internal fun ReaderWindowEffects(
             controller.show(WindowInsetsCompat.Type.systemBars())
         } else {
             controller.hide(WindowInsetsCompat.Type.systemBars())
-        }
-
-        // The system brings the bars back on its own in several cases — a
-        // predictive-back preview shows the destination with its bars, and
-        // cancelling that gesture leaves them visible even though the chrome is
-        // still hidden. Reacting to the change is not enough: the abort
-        // animation restores them as it settles, and a single hide (even
-        // deferred) loses that race.
-        //
-        // While the chrome is hidden this reaches the desired state however
-        // often the system deviates. Reading the live root insets is a cheap
-        // property read, and hide() is a no-op when the bars are already gone,
-        // so the steady state costs nothing.
-        watchdogJob = scope.launch {
-            while (isActive) {
-                // Unconditional: the live insets report the state the app asked
-                // for, not necessarily what the system is showing, so there is
-                // nothing reliable to test against. hide() is idempotent when
-                // the bars are already gone, and re-asserting simply wins the
-                // next time the system puts them back.
-                controller.hide(WindowInsetsCompat.Type.systemBars())
-                delay(BAR_WATCHDOG_INTERVAL_MS)
+            // While chrome is hidden, re-assert hide periodically so cancelled
+            // predictive-back or transient system reveals cannot leave bars stuck.
+            watchdogJob = scope.launch {
+                while (isActive) {
+                    delay(BAR_WATCHDOG_INTERVAL_MS)
+                    controller.hide(WindowInsetsCompat.Type.systemBars())
+                }
             }
         }
 

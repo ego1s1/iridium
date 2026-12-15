@@ -83,6 +83,6 @@ interface BookDao {
     @Query("DELETE FROM books WHERE id IN (:ids)")
     suspend fun deleteByIds(ids: List<String>)
 
-    @Query("DELETE FROM books WHERE sourcePath LIKE 'content://%'")
+    @Query("DELETE FROM books WHERE sourcePath GLOB 'content://*'")
     suspend fun deleteAllLinked()
 }

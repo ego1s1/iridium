@@ -3,24 +3,19 @@ package com.iridium.feature.history.impl
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import com.iridium.core.designsystem.IridiumHaptic
-import com.iridium.core.designsystem.rememberIridiumHaptics
+import com.iridium.core.designsystem.IridiumChoiceGroup
+import com.iridium.core.designsystem.IridiumChoiceOption
 
 /** Week / month / year window selector above the activity chart. */
 @Composable
@@ -30,30 +25,25 @@ internal fun HistoryRangeSelector(
     modifier: Modifier = Modifier,
 ) {
     val options = HistoryStatsRange.entries
-    val haptics = rememberIridiumHaptics()
-    SingleChoiceSegmentedButtonRow(modifier = modifier.fillMaxWidth()) {
-        options.forEachIndexed { index, option ->
-            SegmentedButton(
-                selected = range == option,
-                onClick = {
-                    haptics(IridiumHaptic.Select)
-                    onSelect(option)
-                },
-                shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
-                label = {
-                    Text(
-                        text = when (option) {
-                            HistoryStatsRange.WEEK -> stringResource(R.string.history_range_week)
-                            HistoryStatsRange.MONTH -> stringResource(R.string.history_range_month)
-                            HistoryStatsRange.YEAR -> stringResource(R.string.history_range_year)
-                        },
-                        style = MaterialTheme.typography.labelMedium,
-                    )
-                },
-                modifier = Modifier.testTag(HistoryStatsTestTags.rangeFor(option)),
-            )
-        }
+    val choiceOptions = options.map { option ->
+        IridiumChoiceOption(
+            label = when (option) {
+                HistoryStatsRange.WEEK -> stringResource(R.string.history_range_week)
+                HistoryStatsRange.MONTH -> stringResource(R.string.history_range_month)
+                HistoryStatsRange.YEAR -> stringResource(R.string.history_range_year)
+            },
+        )
     }
+    val tagByLabel = choiceOptions.indices.associate { index ->
+        choiceOptions[index].label to HistoryStatsTestTags.rangeFor(options[index])
+    }
+    IridiumChoiceGroup(
+        options = choiceOptions,
+        selectedIndex = options.indexOf(range).coerceAtLeast(0),
+        onSelect = { index -> onSelect(options[index]) },
+        testTagFor = { label -> tagByLabel[label] ?: label },
+        modifier = modifier,
+    )
 }
 
 /** Bars past this count aggregate into weekly maxima (YEAR view). */

@@ -33,12 +33,13 @@ class EpubSourceFactory @Inject constructor(
                     var handedOff = false
                     try {
                         val channel = stream.channel
-                        if (channel.size() > 0L) {
-                            handedOff = true
-                            return EpubSource.ofChannel(channel) {
-                                runCatching { stream.close() }
-                                runCatching { descriptor.close() }
-                            }
+                        if (channel.size() == 0L) {
+                            throw IOException("Empty EPUB file: $displayName")
+                        }
+                        handedOff = true
+                        return EpubSource.ofChannel(channel) {
+                            runCatching { stream.close() }
+                            runCatching { descriptor.close() }
                         }
                     } finally {
                         if (!handedOff) {

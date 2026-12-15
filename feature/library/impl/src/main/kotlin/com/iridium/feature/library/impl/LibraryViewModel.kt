@@ -107,13 +107,13 @@ class LibraryViewModel @Inject constructor(
         .onEach { _libraryReady.value = true }
         .stateIn(
             scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000),
+            started = SharingStarted.Eagerly,
             initialValue = emptyList(),
         )
 
     val uiState: StateFlow<LibraryUiState> = combine(
         combine(books, query, ::Shelf),
-        combine(refreshing, filterOpen, ::Chrome),
+        combine(refreshing, filterOpen, _libraryReady, ::Chrome),
         combine(indexProgress, contentHits, ::Indexing),
         preferences.libraryDisplay,
         combine(menuBook, menuDeleteConfirm, ::MenuChrome),
@@ -134,15 +134,17 @@ class LibraryViewModel @Inject constructor(
             display = display,
             menuBook = menuBook,
             menuDeleteConfirm = menu.deleteConfirm,
+            ready = chrome.ready,
         )
     }.stateIn(
         scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5_000),
+        started = SharingStarted.Eagerly,
         initialValue = LibraryUiState(
             books = persistentListOf(),
             query = LibraryQuery(),
             refreshing = false,
             filterOpen = false,
+            ready = false,
         ),
     )
 
@@ -168,10 +170,12 @@ class LibraryViewModel @Inject constructor(
 
     init {
         beginLibraryReadyTrace()
-        // Rescan on launch: the library reads every EPUB on shared storage
-        // in place, so a launch pass picks up files added, moved or removed
-        // outside the app.
-        viewModelScope.launch { scan() }
+        // Background rescan after the cached shelf is on screen: never show a
+        // launch spinner or compete with initial Room + thumbnail loads.
+        viewModelScope.launch {
+            _libraryReady.first { it }
+            scan(showSpinner = false)
+        }
         // Content search rides the same typed text but its own debounce: FTS
         // is cheap per query, yet we still avoid a query per keystroke.
         viewModelScope.launch {
@@ -256,6 +260,7 @@ class LibraryViewModel @Inject constructor(
     private data class Chrome(
         val refreshing: Boolean,
         val filterOpen: Boolean,
+        val ready: Boolean,
     )
 
     /** Shelf rows plus the query that produced them. */
@@ -284,9 +289,9 @@ class LibraryViewModel @Inject constructor(
         viewModelScope.launch {
             // Remember the path first: the row is about to disappear and the
             // scanner needs it to keep the book out of the library.
-            books.value.firstOrNull { it.id == bookId }?.sourcePath?.let { path ->
-                preferences.rememberRemovedBookPath(path)
-            }
+            val path = books.value.firstOrNull { it.id == bookId }?.sourcePath
+                ?: uiState.value.menuBook?.takeIf { it.id == bookId }?.sourcePath
+            path?.let { preferences.rememberRemovedBookPath(it) }
             repository.removeBook(bookId)
         }
     }
@@ -296,7 +301,7 @@ class LibraryViewModel @Inject constructor(
      * nothing is ever copied. A scan during a running scan folds into at
      * most one follow-up run.
      */
-    private fun scan() {
+    private fun scan(showSpinner: Boolean = true) {
         viewModelScope.launch {
             // No linked folders, no scan: running the repository with an
             // empty folder set would read as an empty device and prune the
@@ -309,15 +314,17 @@ class LibraryViewModel @Inject constructor(
                 return@launch
             }
             try {
-                scanPending.incrementAndGet()
-                refreshing.value = true
+                if (showSpinner) {
+                    scanPending.incrementAndGet()
+                    refreshing.value = true
+                }
                 try {
                     do {
                         scanQueued.set(false)
                         runScan()
                     } while (scanQueued.getAndSet(false))
                 } finally {
-                    if (scanPending.decrementAndGet() == 0) {
+                    if (showSpinner && scanPending.decrementAndGet() == 0) {
                         refreshing.value = false
                         indexProgress.value = null
                     }
@@ -329,7 +336,7 @@ class LibraryViewModel @Inject constructor(
             // but before the unlock would otherwise be lost. Drain it now the
             // lock is free: tryLock succeeds (re-runs) or a fresh holder owns
             // the run (idempotent queued flag).
-            if (scanQueued.getAndSet(false)) scan()
+            if (scanQueued.getAndSet(false)) scan(showSpinner = showSpinner)
         }
     }
 

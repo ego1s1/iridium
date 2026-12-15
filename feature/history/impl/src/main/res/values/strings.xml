@@ -1,8 +1,6 @@
 <resources>
-    <string name="history_title">History</string>
-    <string name="history_empty">Books you read will show up here.</string>
-    <string name="history_today">Today</string>
-    <string name="history_yesterday">Yesterday</string>
+    <string name="stats_title">Stats</string>
+    <string name="stats_empty_title">No reading stats yet</string>
     <string name="history_progress">%1$d%% read</string>
 
     <string name="history_stats_empty">Books you read will build your stats here.</string>

@@ -10,15 +10,19 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.height
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
@@ -44,6 +48,7 @@ fun IridiumSectionCard(
     modifier: Modifier = Modifier,
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
     border: BorderStroke? = null,
+    icon: ImageVector? = null,
     content: @Composable () -> Unit,
 ) {
     Surface(
@@ -53,17 +58,90 @@ fun IridiumSectionCard(
         modifier = modifier.fillMaxWidth(),
     ) {
         Column(
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.padding(20.dp),
         ) {
             if (!title.isNullOrBlank()) {
-                Text(
-                    text = title,
-                    style = IridiumEmphasized.titleLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    if (icon != null) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(36.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.primaryContainer),
+                        ) {
+                            Icon(
+                                imageVector = icon,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    }
+                    Text(
+                        text = title,
+                        style = IridiumEmphasized.titleLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
             }
             content()
+        }
+    }
+}
+
+/**
+ * Shared linked-folder card used by both Onboarding and Settings -> Storage:
+ * folder icon + human-readable folder label + remove action with warning haptic.
+ */
+@Composable
+fun IridiumLinkedFolderCard(
+    label: String,
+    removeContentDescription: String,
+    onRemove: () -> Unit,
+    modifier: Modifier = Modifier,
+    removeModifier: Modifier = Modifier,
+) {
+    val haptics = rememberIridiumHaptics()
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+        ) {
+            Icon(
+                imageVector = IridiumIcons.Folder,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp),
+            )
+            Spacer(Modifier.width(12.dp))
+            Text(
+                text = label,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                modifier = Modifier.weight(1f),
+            )
+            IconButton(
+                onClick = {
+                    haptics(IridiumHaptic.Warning)
+                    onRemove()
+                },
+                modifier = removeModifier.size(40.dp),
+            ) {
+                Icon(
+                    imageVector = IridiumIcons.Close,
+                    contentDescription = removeContentDescription,
+                )
+            }
         }
     }
 }
@@ -291,7 +369,8 @@ fun IridiumSheet(
         modifier = modifier,
     ) {
         if (pinnedHeightFraction != null) {
-            val screenHeight = LocalConfiguration.current.screenHeightDp.dp
+            val containerHeightPx = LocalWindowInfo.current.containerSize.height
+            val screenHeight = with(LocalDensity.current) { containerHeightPx.toDp() }
             Column(Modifier.height(screenHeight * pinnedHeightFraction)) { content() }
         } else {
             content()

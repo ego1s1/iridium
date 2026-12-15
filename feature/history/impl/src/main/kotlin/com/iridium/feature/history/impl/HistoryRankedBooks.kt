@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -22,43 +23,62 @@ import com.iridium.core.designsystem.BookCoverArt
 @Composable
 internal fun HistoryTopBookRow(
     top: HistoryTopBook,
+    onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = modifier
-            .fillMaxWidth()
-            .background(
-                MaterialTheme.colorScheme.surfaceContainerLow,
-                shape = MaterialTheme.shapes.large,
-            )
-            .padding(8.dp),
-    ) {
-        Box(
+    val content: @Composable () -> Unit = {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier
-                .width(44.dp)
-                .height(64.dp),
+                .fillMaxWidth()
+                .padding(8.dp),
         ) {
-            BookCoverArt(
-                coverPath = top.book.coverPath,
-                contentDescription = top.book.title,
-                version = top.book.sourceModified,
-                sizeTag = "rank",
-            )
+            Box(
+                modifier = Modifier
+                    .width(44.dp)
+                    .height(64.dp),
+            ) {
+                BookCoverArt(
+                    coverPath = top.book.coverPath,
+                    contentDescription = top.book.title,
+                    version = top.book.sourceModified,
+                    sizeTag = "rank",
+                )
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = top.book.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 2,
+                )
+                Text(
+                    text = stringResource(R.string.history_progress, top.percentRead),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = top.book.title,
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 2,
-            )
-            Text(
-                text = stringResource(R.string.history_progress, top.percentRead),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+    }
+    if (onClick != null) {
+        Surface(
+            onClick = onClick,
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            shape = MaterialTheme.shapes.large,
+            modifier = modifier.fillMaxWidth(),
+            content = content,
+        )
+    } else {
+        Box(
+            modifier = modifier
+                .fillMaxWidth()
+                .background(
+                    MaterialTheme.colorScheme.surfaceContainerLow,
+                    shape = MaterialTheme.shapes.large,
+                ),
+        ) {
+            content()
         }
     }
 }

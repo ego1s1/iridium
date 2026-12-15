@@ -1,13 +1,14 @@
 package com.iridium.app
 
 import android.content.Intent
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import com.iridium.core.designsystem.IridiumAlertDialog
+import com.iridium.core.designsystem.IridiumPrimaryButton
+import com.iridium.core.designsystem.IridiumTextButton
 import kotlinx.coroutines.launch
 
 /**
@@ -31,26 +32,30 @@ internal fun CrashPrompts(
     val shareChooser = stringResource(R.string.crash_share_chooser)
 
     if (!asked) {
-        AlertDialog(
+        IridiumAlertDialog(
             onDismissRequest = onDecline,
             title = { Text(stringResource(R.string.crash_consent_title)) },
             text = {
                 Text(stringResource(R.string.crash_consent_body))
             },
             confirmButton = {
-                TextButton(onClick = onEnable) { Text(stringResource(R.string.crash_consent_enable)) }
+                IridiumPrimaryButton(onClick = onEnable) {
+                    Text(stringResource(R.string.crash_consent_enable))
+                }
             },
             dismissButton = {
-                TextButton(onClick = onDecline) { Text(stringResource(R.string.crash_consent_not_now)) }
+                IridiumTextButton(onClick = onDecline) {
+                    Text(stringResource(R.string.crash_consent_not_now))
+                }
             },
         )
     } else if (enabled && hasPendingReport) {
-        AlertDialog(
+        IridiumAlertDialog(
             onDismissRequest = onDiscard,
             title = { Text(stringResource(R.string.crash_pending_title)) },
             text = { Text(stringResource(R.string.crash_pending_body)) },
             confirmButton = {
-                TextButton(onClick = {
+                IridiumPrimaryButton(onClick = {
                     scope.launch {
                         val text = reportText()
                         if (text != null) {
@@ -70,7 +75,9 @@ internal fun CrashPrompts(
                 }) { Text(stringResource(R.string.crash_share)) }
             },
             dismissButton = {
-                TextButton(onClick = onDiscard) { Text(stringResource(R.string.crash_discard)) }
+                IridiumTextButton(onClick = onDiscard) {
+                    Text(stringResource(R.string.crash_discard))
+                }
             },
         )
     }

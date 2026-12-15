@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.iridium.core.datastore.IridiumPreferencesDataSource
 import com.iridium.core.datastore.SafGrantStore
 import com.iridium.core.model.ReaderPreferences
+import com.iridium.core.model.ThemeMode
 import com.iridium.core.model.ThemePreferences
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.concurrent.atomic.AtomicBoolean
@@ -92,7 +93,13 @@ internal class OnboardingViewModel @Inject constructor(
                 coalesceReaderWrite("lineHeight") { it.copy(lineHeight = action.lineHeight.coerceIn(1f, 2.5f)) }
             is OnboardingAction.SetReaderTheme ->
                 updateReader { it.copy(theme = action.theme) }
-            is OnboardingAction.SetThemeMode -> updateTheme { it.copy(mode = action.mode) }
+            is OnboardingAction.SetThemeMode -> updateTheme {
+                if (action.mode == ThemeMode.LIGHT) {
+                    it.copy(mode = action.mode, amoled = false)
+                } else {
+                    it.copy(mode = action.mode)
+                }
+            }
             is OnboardingAction.SetDynamicColor -> updateTheme { it.copy(dynamicColor = action.enabled) }
             is OnboardingAction.SetColorScheme -> updateTheme {
                 it.copy(colorScheme = action.scheme, dynamicColor = false)
@@ -134,8 +141,14 @@ internal class OnboardingViewModel @Inject constructor(
         // tap on Skip/Finish must not emit twice and navigate twice.
         if (!finishSent.compareAndSet(false, true)) return
         viewModelScope.launch {
-            preferences.setOnboardingCompleted(true)
-            _finished.emit(Unit)
+            var emitted = false
+            try {
+                preferences.setOnboardingCompleted(true)
+                _finished.emit(Unit)
+                emitted = true
+            } finally {
+                if (!emitted) finishSent.set(false)
+            }
         }
     }
 

@@ -104,7 +104,11 @@ class ReadiumOpener @Inject constructor(
         }
         // file:// URIs from legacy scans, or plain absolute paths: both
         // resolve to the same File.
-        val file = File(Uri.parse(sourcePath).path ?: sourcePath)
+        val file = if (sourcePath.startsWith("file://")) {
+            Uri.parse(sourcePath).path?.let(::File) ?: File(sourcePath)
+        } else {
+            File(sourcePath)
+        }
         if (!file.exists()) return Retrieved.Gone
         val result = safeCatching { assetRetriever.retrieve(file) }.getOrNull()
         return when (result) {

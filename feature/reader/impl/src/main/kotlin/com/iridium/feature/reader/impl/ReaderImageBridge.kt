@@ -19,27 +19,22 @@ object ReaderImageBridge {
      */
     fun imageTapScript(): String = """
         (function() {
-          var mark = 'data-iridium-image-bound';
-          function bind(root) {
-            var imgs = root.querySelectorAll('img');
-            for (var i = 0; i < imgs.length; i++) {
-              var img = imgs[i];
-              if (img.getAttribute(mark)) continue;
-              img.setAttribute(mark, '1');
-              img.addEventListener('click', function(e) {
-                // Links own their click: let openLink handle those.
-                var a = this.closest('a[href]');
-                if (a) return;
-                e.preventDefault();
-                e.stopPropagation();
-                var s = this.currentSrc || this.src || '';
-                if (window.IridiumReader && window.IridiumReader.onImageTap) {
-                  window.IridiumReader.onImageTap(s);
-                }
-              });
+          var mark = '__iridiumImageDelegated';
+          if (document[mark]) return;
+          document[mark] = true;
+          document.addEventListener('click', function(e) {
+            var t = e.target;
+            var img = (t && t.tagName === 'IMG') ? t : (t && t.closest ? t.closest('img') : null);
+            if (!img) return;
+            var a = img.closest ? img.closest('a[href]') : null;
+            if (a) return;
+            e.preventDefault();
+            e.stopPropagation();
+            var s = img.currentSrc || img.src || '';
+            if (window.IridiumReader && window.IridiumReader.onImageTap) {
+              window.IridiumReader.onImageTap(s);
             }
-          }
-          bind(document);
+          }, false);
         })();
     """.trimIndent()
 }

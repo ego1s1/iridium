@@ -1,6 +1,8 @@
 package com.iridium.app
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -11,9 +13,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -25,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,6 +41,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.iridium.core.designsystem.IridiumEmphasized
 import com.iridium.core.designsystem.IridiumHaptic
 import com.iridium.core.designsystem.IridiumIcons
 import com.iridium.core.designsystem.IridiumMotion
@@ -43,7 +49,7 @@ import com.iridium.core.designsystem.LocalExpressiveMotionEnabled
 import com.iridium.core.designsystem.rememberIridiumHaptics
 
 /**
- * The floating navigator: Library, History and Settings destinations with a
+ * The floating navigator: Library, Stats and Settings destinations with a
  * selected pill that carries icon + label while idle tabs are bare icons.
  * Tab state lives in [MainScreen]; every tap delegates out.
  */
@@ -53,17 +59,28 @@ internal fun MainNavigator(
     onSelectTab: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val expressiveMotion = LocalExpressiveMotionEnabled.current
     Surface(
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        tonalElevation = 0.dp,
-        shadowElevation = 3.dp,
-        modifier = modifier.testTag(MainTestTags.Navigator),
+        tonalElevation = 2.dp,
+        shadowElevation = 6.dp,
+        modifier = modifier
+            .animateContentSize(
+                animationSpec = if (expressiveMotion) {
+                    IridiumMotion.fastSpatialSpec()
+                } else {
+                    IridiumMotion.calmFadeSpec()
+                },
+            )
+            .testTag(MainTestTags.Navigator),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
-            modifier = Modifier.padding(4.dp).selectableGroup(),
+            modifier = Modifier
+                .padding(4.dp)
+                .selectableGroup(),
         ) {
             NavDestination(
                 selected = selectedTab == 0,
@@ -76,10 +93,10 @@ internal fun MainNavigator(
             NavDestination(
                 selected = selectedTab == 1,
                 onClick = { onSelectTab(1) },
-                icon = IridiumIcons.History,
-                label = stringResource(R.string.main_tab_history),
-                contentDescription = stringResource(R.string.main_tab_history),
-                testTag = MainTestTags.HistoryTab,
+                icon = IridiumIcons.BarChart,
+                label = stringResource(R.string.main_tab_stats),
+                contentDescription = stringResource(R.string.main_tab_stats),
+                testTag = MainTestTags.StatsTab,
             )
             NavDestination(
                 selected = selectedTab == 2,
@@ -134,17 +151,33 @@ private fun NavDestination(
     testTag: String,
     modifier: Modifier = Modifier,
 ) {
-    val container = if (selected) {
-        MaterialTheme.colorScheme.secondaryContainer
-    } else {
-        Color.Transparent
-    }
-    val content = if (selected) {
-        MaterialTheme.colorScheme.onSecondaryContainer
-    } else {
-        MaterialTheme.colorScheme.onSurfaceVariant
-    }
     val expressiveMotion = LocalExpressiveMotionEnabled.current
+    val container by animateColorAsState(
+        targetValue = if (selected) {
+            MaterialTheme.colorScheme.secondaryContainer
+        } else {
+            Color.Transparent
+        },
+        animationSpec = if (expressiveMotion) {
+            IridiumMotion.defaultEffectsSpec()
+        } else {
+            IridiumMotion.calmFadeSpec()
+        },
+        label = "navPillContainer",
+    )
+    val content by animateColorAsState(
+        targetValue = if (selected) {
+            MaterialTheme.colorScheme.onSecondaryContainer
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        animationSpec = if (expressiveMotion) {
+            IridiumMotion.defaultEffectsSpec()
+        } else {
+            IridiumMotion.calmFadeSpec()
+        },
+        label = "navPillContent",
+    )
     val haptics = rememberIridiumHaptics()
     TooltipBox(
         positionProvider = androidx.compose.material3.TooltipDefaults.rememberPlainTooltipPositionProvider(),
@@ -155,6 +188,7 @@ private fun NavDestination(
             contentAlignment = Alignment.Center,
             modifier = modifier
                 .clip(CircleShape)
+                .background(container, CircleShape)
                 .clickable(
                     onClick = {
                         haptics(IridiumHaptic.Select)
@@ -169,9 +203,7 @@ private fun NavDestination(
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier
-                .background(container, CircleShape)
-                .padding(horizontal = 14.dp, vertical = 14.dp),
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp),
         ) {
             Icon(
                 imageVector = icon,
@@ -183,20 +215,20 @@ private fun NavDestination(
                 visible = selected,
                 enter = if (expressiveMotion) {
                     fadeIn(animationSpec = IridiumMotion.defaultEffectsSpec()) +
-                        expandHorizontally(animationSpec = IridiumMotion.defaultSpatialSpec())
+                        expandHorizontally(animationSpec = IridiumMotion.fastSpatialSpec())
                 } else {
-                    fadeIn()
+                    fadeIn(animationSpec = IridiumMotion.calmFadeSpec())
                 },
                 exit = if (expressiveMotion) {
                     fadeOut(animationSpec = IridiumMotion.defaultEffectsSpec()) +
-                        shrinkHorizontally(animationSpec = IridiumMotion.defaultSpatialSpec())
+                        shrinkHorizontally(animationSpec = IridiumMotion.fastSpatialSpec())
                 } else {
-                    fadeOut()
+                    fadeOut(animationSpec = IridiumMotion.calmFadeSpec())
                 },
             ) {
                 Text(
                     text = label,
-                    style = MaterialTheme.typography.labelLarge,
+                    style = IridiumEmphasized.labelLarge,
                     color = content,
                     maxLines = 1,
                 )

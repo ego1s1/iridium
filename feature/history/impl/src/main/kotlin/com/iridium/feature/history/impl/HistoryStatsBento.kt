@@ -61,6 +61,8 @@ fun HistoryStatsBentoContent(
     snapshot: HistoryStatsSnapshot,
     onRangeSelect: (HistoryStatsRange) -> Unit,
     modifier: Modifier = Modifier,
+    includeTopBooks: Boolean = true,
+    onBookClick: ((String) -> Unit)? = null,
 ) {
     if (snapshot.totals.booksStarted == 0) {
         Box(
@@ -133,7 +135,7 @@ fun HistoryStatsBentoContent(
                 .fillMaxWidth()
                 .testTag(HistoryStatsTestTags.Streak),
         )
-        if (snapshot.topBooks.isNotEmpty()) {
+        if (includeTopBooks && snapshot.topBooks.isNotEmpty()) {
             Text(
                 text = stringResource(R.string.history_stats_most_read),
                 style = IridiumEmphasized.titleLarge,
@@ -143,11 +145,8 @@ fun HistoryStatsBentoContent(
                     .testTag(HistoryStatsTestTags.TopBooks),
             )
             snapshot.topBooks.forEach { top ->
-                HistoryTopBookRow(top = top)
+                HistoryTopBookRow(top = top, onClick = onBookClick?.let { click -> { click(top.book.id) } })
             }
         }
-        // Clearance for the floating pill navigator, which overlays the
-        // scrollable content (same 96dp reservation as Settings).
-        Spacer(Modifier.height(96.dp))
     }
 }

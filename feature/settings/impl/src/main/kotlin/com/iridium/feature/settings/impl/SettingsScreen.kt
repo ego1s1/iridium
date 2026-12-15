@@ -123,9 +123,14 @@ internal fun SettingsRoute(
                 context.contentResolver.openInputStream(uri)?.use { stream ->
                     stream.bufferedReader().use { reader ->
                         val capped = CharArray(MAX_BACKUP_IMPORT_CHARS)
-                        val read = reader.read(capped)
-                        if (read <= 0) return@launch
-                        String(capped, 0, read)
+                        var total = 0
+                        while (total < capped.size) {
+                            val n = reader.read(capped, total, capped.size - total)
+                            if (n <= 0) break
+                            total += n
+                        }
+                        if (total <= 0) return@launch
+                        String(capped, 0, total)
                     }
                 } ?: return@launch
             } catch (_: Exception) {
@@ -219,14 +224,16 @@ internal fun SettingsScreen(
         },
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
     ) { padding ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+        com.iridium.core.designsystem.IridiumContentWell(
+            modifier = Modifier.padding(padding),
         ) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(24.dp),
+            ) {
             AppearanceSection(state = state, onAction = onAction)
             LibrarySection(state = state, onAction = onAction)
             ReaderSection(state = state, onAction = onAction)
@@ -249,7 +256,8 @@ internal fun SettingsScreen(
                 onLicensesClick = onLicensesClick,
             )
 
-            Spacer(Modifier.height(96.dp))
+            Spacer(Modifier.height(112.dp))
+            }
         }
     }
 }

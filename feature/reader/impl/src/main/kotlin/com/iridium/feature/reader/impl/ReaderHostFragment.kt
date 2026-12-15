@@ -77,15 +77,8 @@ class ReaderHostFragment : Fragment(), EpubNavigatorFragment.Listener {
             // seeded at construction, so it fires before anything is painted.
             paginationListener = object : EpubNavigatorFragment.PaginationListener {
                 override fun onPageChanged(pageIndex: Int, totalPages: Int, locator: Locator) {
-                    // Exact rendered pagination for this chapter; the counter
-                    // is built from this, not from a scaled position table.
-                    store.tryEmit(
-                        ReaderSessionEvent.PageChanged(
-                            href = locator.href.toString(),
-                            pageIndex = pageIndex,
-                            totalPages = totalPages,
-                        ),
-                    )
+                    // Page numbers use the fixed publication position table
+                    // driven by currentLocator, not per-chapter rendered counts.
                 }
 
                 override fun onPageLoaded() {
@@ -250,21 +243,19 @@ class ReaderHostFragment : Fragment(), EpubNavigatorFragment.Listener {
     }
 
     /** Reads the navigator's current selection into the session store. */
-    private fun fetchSelection(retry: Boolean = true) {
+    private suspend fun fetchSelection(retry: Boolean = true) {
         val nav = navigator ?: return
-        viewLifecycleOwner.lifecycleScope.launch {
-            val highlight = com.iridium.core.common.safeCatching { nav.currentSelection() }
-                .getOrNull()
-                ?.locator?.text?.highlight
-            if (highlight.isNullOrBlank()) {
-                // Selection may trail the mode start; one retry before giving up.
-                if (retry) {
-                    kotlinx.coroutines.delay(300)
-                    fetchSelection(retry = false)
-                }
-            } else {
-                store.onSelection(highlight)
+        val highlight = com.iridium.core.common.safeCatching { nav.currentSelection() }
+            .getOrNull()
+            ?.locator?.text?.highlight
+        if (highlight.isNullOrBlank()) {
+            // Selection may trail the mode start; one retry before giving up.
+            if (retry) {
+                kotlinx.coroutines.delay(300)
+                fetchSelection(retry = false)
             }
+        } else {
+            store.onSelection(highlight)
         }
     }
 

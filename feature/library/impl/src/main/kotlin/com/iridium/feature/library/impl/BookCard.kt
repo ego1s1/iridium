@@ -1,12 +1,7 @@
 package com.iridium.feature.library.impl
 
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -23,36 +17,23 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.iridium.core.designsystem.IridiumIcons
 import com.iridium.core.designsystem.BookCoverArt
-import com.iridium.core.designsystem.IridiumMotion
 import com.iridium.core.model.Book
 import com.iridium.feature.library.impl.components.BookCoverImage
 import com.iridium.feature.library.impl.components.BookProgressIndicator
+import com.iridium.feature.library.impl.components.COVER_ASPECT
 import com.iridium.feature.library.impl.components.bookCardClickable
 import com.iridium.feature.library.impl.components.rememberBookCardClicks
-
-/** Cached singleton brush for the book spine crease highlight along cover edges. */
-internal val BookSpineBrush = Brush.horizontalGradient(
-    0.0f to Color.Black.copy(alpha = 0.22f),
-    0.025f to Color.White.copy(alpha = 0.08f),
-    0.06f to Color.Transparent,
-)
-
-/** 2:3 standard book-cover aspect ratio. */
-private const val COVER_ASPECT = 2f / 3f
 
 /**
  * Compact grid cell: full-bleed 2:3 cover with the title set below it in
@@ -71,31 +52,12 @@ internal fun BookCard(
     cardTag: String = LibraryTestTags.cardFor(book.id),
 ) {
     val clicks = rememberBookCardClicks(book = book, onRead = onRead, onDetails = onDetails)
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed) 0.96f else 1f,
-        animationSpec = IridiumMotion.defaultSpatialSpec(),
-        label = "bookCardScale",
-    )
     Surface(
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
-        tonalElevation = if (isPressed) 2.dp else 0.dp,
         modifier = modifier
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
             .testTag(cardTag)
-            .combinedClickable(
-                interactionSource = interactionSource,
-                indication = LocalIndication.current,
-                onClick = clicks.click,
-                onClickLabel = clicks.readLabel,
-                onLongClick = clicks.longClick,
-                onLongClickLabel = clicks.moreLabel,
-            ),
+            .bookCardClickable(clicks),
     ) {
         Column {
             BookCoverImage(

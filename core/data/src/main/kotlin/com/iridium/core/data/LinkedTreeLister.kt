@@ -63,8 +63,9 @@ internal fun collectLinkedBooks(
     books: MutableList<LinkedDocument> = mutableListOf(),
 ): LinkedTreeListResult {
     var walkFailed = false
+    val visited = HashSet<String>()
     val stack = ArrayDeque<TreeDoc>()
-    stack.add(root)
+    if (visited.add(root.uri.toString())) stack.add(root)
     while (stack.isNotEmpty()) {
         val dir = stack.removeLast()
         val children = try {
@@ -79,7 +80,7 @@ internal fun collectLinkedBooks(
         for (doc in children) {
             if (doc.name.startsWith(".")) continue
             if (doc.isDirectory) {
-                stack.add(doc)
+                if (visited.add(doc.uri.toString())) stack.add(doc)
             } else if (isSupportedBook(doc.name)) {
                 books += LinkedDocument(doc.uri, doc.name, doc.modified)
             }

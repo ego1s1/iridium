@@ -82,7 +82,10 @@ internal fun AboutSection(
     onAction: (SettingsAction) -> Unit,
     onLicensesClick: () -> Unit,
 ) {
-        IridiumSectionCard(title = stringResource(R.string.settings_card_about)) {
+        IridiumSectionCard(
+            title = stringResource(R.string.settings_card_about),
+            icon = IridiumIcons.Info,
+        ) {
             AboutHero(appVersion = appVersion)
             AboutLinkRows(
                 onLicensesClick = onLicensesClick,

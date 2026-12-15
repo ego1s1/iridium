@@ -188,11 +188,14 @@ fun ReaderScrubberIsland(
     var lastTickBucket by remember { mutableStateOf(Int.MIN_VALUE) }
     val shownIndex = (scrub ?: safeIndex).coerceIn(0, (positionCount - 1).coerceAtLeast(0))
 
-    // Echo converged (or table shrank under us): release the hold.
+    // Echo converged (or snapped to adjacent index, or table shrank): release the hold.
     LaunchedEffect(safeIndex, positionCount) {
         val held = scrub
         if (held != null) {
-            if (held == safeIndex || held >= positionCount || safeIndex >= positionCount - 1 && held >= positionCount - 1) {
+            val snapped = dragStart != null && safeIndex != dragStart
+            if (held == safeIndex || snapped || held >= positionCount ||
+                (safeIndex >= positionCount - 1 && held >= positionCount - 1)
+            ) {
                 scrub = null
                 dragStart = null
                 lastTickBucket = Int.MIN_VALUE

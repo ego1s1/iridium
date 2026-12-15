@@ -82,8 +82,9 @@ internal class OfflineFirstLibraryObserver @Inject constructor(
             .flowOn(defaultDispatcher)
 
     override fun observeToc(bookId: String): Flow<List<TocEntry>> =
-        bookDao.observeById(bookId).map { it?.tocEntries().orEmpty() }
-            .distinctUntilChanged()
+        bookDao.observeById(bookId)
+            .distinctUntilChanged { a, b -> a?.tocJson == b?.tocJson }
+            .map { it?.tocEntries().orEmpty() }
             .flowOn(defaultDispatcher)
 
     override fun observeHighlights(bookId: String): Flow<List<Highlight>> =
