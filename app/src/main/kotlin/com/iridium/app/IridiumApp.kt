@@ -137,6 +137,7 @@ fun IridiumApp(
                             )
                             readerScreen(
                                 onBackClick = { navController.popBackStack() },
+                                expressiveMotion = expressiveMotion,
                             )
                             licensesScreen(
                                 onBackClick = { navController.popBackStack() },
@@ -146,17 +147,19 @@ fun IridiumApp(
                 }
 
                 // Consent-first crash reporting prompts, only once onboarding is
-                // behind us so they never compete with the wizard.
-                CrashPrompts(
-                    asked = state.crashConsentAsked,
-                    enabled = state.crashReportingEnabled,
-                    hasPendingReport = state.hasPendingCrashReport,
-                    onEnable = { viewModel.setCrashReporting(true) },
-                    onDecline = { viewModel.dismissCrashConsent() },
-                    onShared = { viewModel.markCrashReportShared() },
-                    onDiscard = { viewModel.discardCrashReports() },
-                    reportText = { viewModel.crashReportText() },
-                )
+                // behind us (or a pending report exists) so they never compete with the wizard.
+                if (completed == true || state.hasPendingCrashReport) {
+                    CrashPrompts(
+                        asked = state.crashConsentAsked,
+                        enabled = state.crashReportingEnabled,
+                        hasPendingReport = state.hasPendingCrashReport,
+                        onEnable = { viewModel.setCrashReporting(true) },
+                        onDecline = { viewModel.dismissCrashConsent() },
+                        onShared = { viewModel.markCrashReportShared() },
+                        onDiscard = { viewModel.discardCrashReports() },
+                        reportText = { viewModel.crashReportText() },
+                    )
+                }
             }
         }
     }

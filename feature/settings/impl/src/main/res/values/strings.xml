@@ -60,21 +60,21 @@
     <string name="settings_backup_export_failed">Could not share backup file</string>
 
     <string name="settings_about_app">Iridium</string>
-    <string name="settings_about_tagline">A calm, high-craft EPUB reader</string>
+    <string name="settings_about_tagline">Offline EPUB reader</string>
     <string name="settings_about_version">Version %1$s</string>
-    <string name="settings_about_by">by</string>
+    <string name="settings_about_owner_role">Repository owner</string>
     <string name="settings_about_developer">Priyanshu Sharma</string>
     <string name="settings_about_handle">@ego1s1</string>
     <string name="settings_about_github">GitHub</string>
-    <string name="settings_about_github_subtitle">Source code, issues, and releases</string>
+    <string name="settings_about_github_subtitle">Source code and releases</string>
     <string name="settings_about_issue">Report an issue</string>
     <string name="settings_about_issue_subtitle">Bugs and feature requests</string>
     <string name="settings_about_privacy">Privacy</string>
-    <string name="settings_about_privacy_subtitle">What stays on your device</string>
-    <string name="settings_about_privacy_body">Your library, progress, and reading state never leave this device. Iridium has no accounts and collects no analytics. Opening a GitHub link leaves the app and follows GitHub\u2019s own policy.</string>
+    <string name="settings_about_privacy_subtitle">On-device library and reading state</string>
+    <string name="settings_about_privacy_body">Your library and reading progress stay on this device. Iridium collects no analytics. Opening a GitHub link leaves the app and follows GitHub\u2019s privacy policy.</string>
     <string name="settings_about_licenses">Open-source licenses</string>
-    <string name="settings_about_licenses_subtitle">Libraries this app is built with</string>
-    <string name="settings_dialog_understood">Understood</string>
+    <string name="settings_about_licenses_subtitle">Third-party libraries</string>
+    <string name="settings_dialog_understood">Close</string>
 
     <string name="settings_crash_title">Send crash reports</string>
     <string name="settings_crash_subtitle">Off by default. Reports stay on device until you share them.</string>

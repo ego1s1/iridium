@@ -14,6 +14,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription as semanticsContentDescription
+import androidx.compose.ui.semantics.selected as semanticsSelected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
 /**
@@ -52,12 +55,18 @@ fun IridiumThemeSwatch(
                     haptics(IridiumHaptic.Select)
                     onSelect()
                 },
-            ),
+            )
+            .semantics {
+                semanticsSelected = selected
+                if (contentDescription != null) {
+                    semanticsContentDescription = contentDescription
+                }
+            },
     ) {
         if (selected) {
             Icon(
                 imageVector = IridiumIcons.Check,
-                contentDescription = contentDescription,
+                contentDescription = null,
                 tint = contentColor,
                 modifier = Modifier.size(20.dp),
             )

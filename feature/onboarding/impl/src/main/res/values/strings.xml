@@ -9,21 +9,12 @@
     <string name="onboarding_hero_accent">untouched</string>
     <string name="onboarding_hero_suffix">.</string>
     <string name="onboarding_get_started">Get started</string>
-    <string name="onboarding_get_started_caption">No account, no ads, no tracking.</string>
 
     <string name="onboarding_access_title">Where are your books?</string>
-    <string name="onboarding_access_body">Pick the folders Iridium should scan for EPUBs — Downloads, your ebook folder, an SD card. Files stay exactly where they are; nothing is copied or uploaded.</string>
     <string name="onboarding_access_grant">Choose folders</string>
     <string name="onboarding_access_add_another">Add another folder</string>
     <string name="onboarding_access_remove">Remove folder</string>
-    <plurals name="onboarding_access_granted">
-        <item quantity="one">%1$d folder linked — your books will appear in the library.</item>
-        <item quantity="other">%1$d folders linked — your books will appear in the library.</item>
-    </plurals>
-    <string name="onboarding_access_hint">Without a folder Iridium can\'t find your books. You can add one later from the library.</string>
-    <string name="onboarding_access_note">Only EPUB discovery uses this. Your files never leave the device.</string>
     <string name="onboarding_reading_title">Make reading yours</string>
-    <string name="onboarding_reading_body">Set your text size, line spacing and book colors now — everything stays changeable while reading.</string>
     <string name="onboarding_reading_text_size">Text size</string>
     <string name="onboarding_reading_line_spacing">Line spacing</string>
     <string name="onboarding_reading_colors">Book colors</string>
@@ -33,7 +24,6 @@
     <string name="onboarding_text_larger">Larger text</string>
 
     <string name="onboarding_appearance_title">Make it yours</string>
-    <string name="onboarding_appearance_body">Pick a theme now — you can change it any time in Settings.</string>
     <string name="onboarding_theme">Theme</string>
     <string name="onboarding_theme_system">System</string>
     <string name="onboarding_theme_light">Light</string>
@@ -42,5 +32,4 @@
     <string name="onboarding_amoled_title">Pure black</string>
     <string name="onboarding_amoled_subtitle">True-black surfaces for AMOLED screens</string>
     <string name="onboarding_continue">Continue</string>
-    <string name="onboarding_appearance_caption">Everything stays on this device.</string>
 </resources>

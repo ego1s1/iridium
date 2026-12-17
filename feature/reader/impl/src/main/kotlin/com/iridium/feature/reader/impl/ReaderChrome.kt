@@ -2,6 +2,9 @@ package com.iridium.feature.reader.impl
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -50,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import com.iridium.core.designsystem.IridiumEmphasized
 import com.iridium.core.designsystem.IridiumHaptic
 import com.iridium.core.designsystem.IridiumMotion
+import com.iridium.core.designsystem.LocalExpressiveMotionEnabled
 import com.iridium.core.designsystem.rememberIridiumHaptics
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
@@ -228,12 +232,21 @@ fun ReaderScrubberIsland(
             .fillMaxWidth()
             .testTag(ReaderChromeTestTags.ScrubberIsland),
     ) {
+        val expressiveMotion = LocalExpressiveMotionEnabled.current
         AnimatedVisibility(
             visible = scrub != null,
-            enter = fadeIn(IridiumMotion.chromeEnterSpec()) +
-                scaleIn(IridiumMotion.chromeEnterSpec(), initialScale = 0.9f),
-            exit = fadeOut(IridiumMotion.chromeExitSpec()) +
-                scaleOut(IridiumMotion.chromeExitSpec(), targetScale = 0.9f),
+            enter = if (expressiveMotion) {
+                fadeIn(IridiumMotion.chromeEnterSpec()) +
+                    scaleIn(IridiumMotion.chromeEnterSpec(), initialScale = 0.9f)
+            } else {
+                EnterTransition.None
+            },
+            exit = if (expressiveMotion) {
+                fadeOut(IridiumMotion.chromeExitSpec()) +
+                    scaleOut(IridiumMotion.chromeExitSpec(), targetScale = 0.9f)
+            } else {
+                ExitTransition.None
+            },
         ) {
             Surface(
                 shape = CircleShape,
@@ -306,8 +319,12 @@ fun ReaderScrubberIsland(
                                 transitionSpec = {
                                     // Quick crossfade while dragging: springs
                                     // wobble when retargeted every step.
-                                    fadeIn(IridiumMotion.chromeEnterSpec()) togetherWith
-                                        fadeOut(IridiumMotion.chromeExitSpec())
+                                    if (expressiveMotion) {
+                                        fadeIn(IridiumMotion.chromeEnterSpec()) togetherWith
+                                            fadeOut(IridiumMotion.chromeExitSpec())
+                                    } else {
+                                        fadeIn(snap()) togetherWith fadeOut(snap())
+                                    }
                                 },
                                 label = "scrubCounter",
                             ) { index ->

@@ -47,7 +47,7 @@ data class LibraryDisplay(
     val sortOrder: LibrarySortOrder = LibrarySortOrder.RECENTLY_ADDED,
     val filter: LibraryFilter = LibraryFilter.ALL,
     val hideErrors: Boolean = false,
-    val displayMode: LibraryDisplayMode = LibraryDisplayMode.COMPACT,
+    val displayMode: LibraryDisplayMode = LibraryDisplayMode.COVER_ONLY,
     /** Fixed column count for the grid: 2 (default), 3 or 4. */
     val gridColumns: Int = 2,
 ) {

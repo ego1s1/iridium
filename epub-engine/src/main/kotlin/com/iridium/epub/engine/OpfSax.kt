@@ -71,17 +71,20 @@ internal object OpfSax {
      * keeps its own. A parse call fully drives its handler, so sharing one
      * instance across sequential parses on the same thread is safe.
      */
-    private val parserHolder = ThreadLocal.withInitial<SAXParser> {
-        SAXParserFactory.newInstance().apply {
+    private val parserHolder = ThreadLocal<java.lang.ref.SoftReference<SAXParser>>()
+
+    private fun newParser(): SAXParser {
+        parserHolder.get()?.get()?.let { return it }
+        val parser = SAXParserFactory.newInstance().apply {
             isNamespaceAware = true
             isFeatureQuietly("http://apache.org/xml/features/disallow-doctype-decl", true)
             isFeatureQuietly("http://xml.org/sax/features/external-general-entities", false)
             isFeatureQuietly("http://xml.org/sax/features/external-parameter-entities", false)
             isFeatureQuietly("http://apache.org/xml/features/nonvalidating/load-external-dtd", false)
         }.newSAXParser()
+        parserHolder.set(java.lang.ref.SoftReference(parser))
+        return parser
     }
-
-    private fun newParser(): SAXParser = parserHolder.get()
 
     private val whitespaceCollapse = Regex("\\s+")
 

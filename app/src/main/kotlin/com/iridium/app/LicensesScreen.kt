@@ -16,7 +16,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -34,6 +33,8 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
@@ -43,6 +44,7 @@ import com.iridium.core.designsystem.IridiumCollapsingTopBar
 import com.iridium.core.designsystem.IridiumEmphasized
 import com.iridium.core.designsystem.IridiumEmptyState
 import com.iridium.core.designsystem.IridiumErrorCard
+import com.iridium.core.designsystem.IridiumIconButton
 import com.iridium.core.designsystem.IridiumIcons
 import com.iridium.core.designsystem.IridiumLoading
 import com.iridium.core.designsystem.IridiumSheet
@@ -90,7 +92,7 @@ private fun LicensesRouteContent(
                 title = stringResource(R.string.licenses_title),
                 scrollBehavior = scrollBehavior,
                 navigationIcon = {
-                    IconButton(onClick = onBackClick) {
+                    IridiumIconButton(onClick = onBackClick) {
                         Icon(
                             imageVector = IridiumIcons.Back,
                             contentDescription = stringResource(R.string.licenses_back),
@@ -179,6 +181,7 @@ private fun LicensesRouteContent(
                 Text(
                     text = current.name.ifBlank { current.uniqueId },
                     style = IridiumEmphasized.titleLarge,
+                    modifier = Modifier.semantics { heading() },
                 )
                 val sub = listOfNotNull(
                     current.artifactVersion,
@@ -197,7 +200,7 @@ private fun LicensesRouteContent(
                     Text(
                         text = license.name.ifBlank { license.spdxId.orEmpty() },
                         style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.padding(top = 16.dp),
+                        modifier = Modifier.padding(top = 16.dp).semantics { heading() },
                     )
                     Text(
                         text = license.content?.takeIf { it.isNotBlank() }

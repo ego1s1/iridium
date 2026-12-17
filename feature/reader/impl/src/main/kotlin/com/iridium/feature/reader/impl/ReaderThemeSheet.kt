@@ -33,11 +33,17 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.iridium.core.designsystem.IridiumAlertDialog
 import com.iridium.core.designsystem.IridiumHaptic
+import com.iridium.core.designsystem.IridiumIconButton
 import com.iridium.core.designsystem.IridiumIcons
 import com.iridium.core.designsystem.IridiumSheet
+import com.iridium.core.designsystem.IridiumTextButton
 import com.iridium.core.designsystem.rememberIridiumHaptics
 import com.iridium.core.model.ColorSchemeChoice
 import com.iridium.core.model.CustomReaderTheme
@@ -87,6 +93,7 @@ internal fun ReaderThemeSheetContent(
             text = stringResource(R.string.reader_theme_sheet_title),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.semantics { heading() },
         )
         ColorSchemeChoice.entries.forEach { scheme ->
             ThemePreviewCard(
@@ -103,7 +110,9 @@ internal fun ReaderThemeSheetContent(
                 text = stringResource(R.string.reader_theme_custom_title),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(top = 12.dp),
+                modifier = Modifier
+                    .padding(top = 12.dp)
+                    .semantics { heading() },
             )
         }
         prefs.customThemes.forEach { custom ->
@@ -120,7 +129,7 @@ internal fun ReaderThemeSheetContent(
                 },
             )
         }
-        TextButton(
+        IridiumTextButton(
             onClick = {
                 editing = CustomReaderTheme(
                     id = java.util.UUID.randomUUID().toString(),
@@ -308,7 +317,7 @@ private fun CustomThemePreviewCard(
                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
             )
         }
-        IconButton(onClick = onDelete) {
+        IridiumIconButton(onClick = onDelete, haptic = IridiumHaptic.Warning) {
             Icon(
                 imageVector = IridiumIcons.Delete,
                 contentDescription = stringResource(R.string.reader_theme_custom_delete),
@@ -330,7 +339,12 @@ private fun CustomThemeEditorDialog(
     var fg by remember(draft.id) { mutableIntStateOf(draft.foregroundArgb) }
     IridiumAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.reader_theme_custom_editor_title)) },
+        title = {
+            Text(
+                text = stringResource(R.string.reader_theme_custom_editor_title),
+                modifier = Modifier.semantics { heading() },
+            )
+        },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
@@ -347,7 +361,7 @@ private fun CustomThemeEditorDialog(
             }
         },
         confirmButton = {
-            TextButton(
+            IridiumTextButton(
                 onClick = {
                     onSave(draft.copy(name = name.trim().ifBlank { "Custom" }, backgroundArgb = bg, foregroundArgb = fg))
                 },
@@ -356,7 +370,7 @@ private fun CustomThemeEditorDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            IridiumTextButton(onClick = onDismiss) {
                 Text(stringResource(R.string.reader_dialog_cancel))
             }
         },
@@ -389,6 +403,10 @@ private fun SwatchRow(
                 modifier = Modifier
                     .size(48.dp)
                     .clip(CircleShape)
+                    .semantics {
+                        this.selected = active
+                        contentDescription = "#%06X".format(color and 0xFFFFFF)
+                    }
                     .clickable(role = Role.RadioButton, onClick = { onSelect(color) }),
             ) {
                 Box(

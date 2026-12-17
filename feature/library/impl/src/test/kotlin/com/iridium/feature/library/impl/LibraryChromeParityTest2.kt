@@ -39,12 +39,10 @@ class LibraryChromeParityTest2 {
         books: List<com.iridium.core.model.Book> = emptyList(),
         text: String = "",
         contentHits: List<ContentHit> = emptyList(),
-        refreshing: Boolean = false,
         indexProgress: IndexProgress? = null,
     ) = LibraryUiState(
         books = books.toImmutableList(),
         query = LibraryQuery(text = text),
-        refreshing = refreshing,
         filterOpen = false,
         indexProgress = indexProgress,
         contentHits = contentHits.toImmutableList(),
@@ -136,17 +134,9 @@ class LibraryChromeParityTest2 {
         setScreen(
             state(
                 books = listOf(book),
-                refreshing = true,
                 indexProgress = IndexProgress(done = 1, total = 4),
             ),
         )
-        composeTestRule.onNodeWithText("Treasure Island").assertIsDisplayed()
-    }
-
-    @Test
-    fun `refreshing scan never hides the grid`() {
-        val book = TestData.book(id = "1", title = "Treasure Island")
-        setScreen(state(books = listOf(book), refreshing = true))
         composeTestRule.onNodeWithText("Treasure Island").assertIsDisplayed()
     }
 

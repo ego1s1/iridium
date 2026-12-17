@@ -12,14 +12,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -33,9 +30,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import kotlin.math.roundToInt
 import androidx.compose.ui.unit.dp
+import com.iridium.core.designsystem.IridiumChoiceGroup
+import com.iridium.core.designsystem.IridiumChoiceOption
 import com.iridium.core.designsystem.IridiumHaptic
+import com.iridium.core.designsystem.IridiumIconButton
 import com.iridium.core.designsystem.IridiumIcons
 import com.iridium.core.designsystem.IridiumSettingSwitch
 import com.iridium.core.designsystem.IridiumSheet
@@ -43,7 +45,7 @@ import com.iridium.core.designsystem.IridiumThemeSwatch
 import com.iridium.core.designsystem.rememberIridiumHaptics
 import com.iridium.core.model.ColorSchemeChoice
 import com.iridium.core.model.pageBackgroundArgb
-import com.iridium.core.model.isLightScheme
+import com.iridium.core.model.pageForegroundArgb
 import com.iridium.core.model.ReaderPreferences
 import com.iridium.core.model.ReaderFontFamily
 import com.iridium.core.model.TextAlign
@@ -92,7 +94,11 @@ internal fun ReaderSettingsContent(
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
             Spacer(Modifier.height(12.dp))
-            Text(stringResource(R.string.reader_settings_extra_dim), style = MaterialTheme.typography.titleSmall)
+            Text(
+                stringResource(R.string.reader_settings_extra_dim),
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.semantics { heading() },
+            )
             IridiumSettingSwitch(
                 title = stringResource(R.string.reader_settings_extra_dim),
                 subtitle = stringResource(R.string.reader_settings_extra_dim_body),
@@ -134,7 +140,11 @@ internal fun ReaderSettingsContent(
                 }
             }
             Spacer(Modifier.height(12.dp))
-            Text(stringResource(R.string.reader_settings_brightness), style = MaterialTheme.typography.titleSmall)
+            Text(
+                stringResource(R.string.reader_settings_brightness),
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.semantics { heading() },
+            )
             // WindowManager only accepts -1 (system) or 0..1: a switch owns
             // the -1 detent so the slider can never emit an invalid value,
             // and persistence happens on release, not per drag tick.
@@ -170,7 +180,11 @@ internal fun ReaderSettingsContent(
             }
 
             Spacer(Modifier.height(8.dp))
-            Text(stringResource(R.string.reader_settings_theme), style = MaterialTheme.typography.titleSmall)
+            Text(
+                stringResource(R.string.reader_settings_theme),
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.semantics { heading() },
+            )
             Spacer(Modifier.height(8.dp))
             Row(
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -179,7 +193,7 @@ internal fun ReaderSettingsContent(
                 ColorSchemeChoice.entries.forEach { theme ->
                     IridiumThemeSwatch(
                         background = Color(theme.pageBackgroundArgb()),
-                        contentColor = if (theme.isLightScheme()) Color.Black else Color.White,
+                        contentColor = Color(theme.pageForegroundArgb()),
                         selected = prefs.theme == theme,
                         onSelect = { onAction(ReaderAction.SetTheme(theme)) },
                         contentDescription = stringResource(R.string.reader_settings_swatch_selected),
@@ -197,16 +211,16 @@ internal fun ReaderSettingsContent(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                IconButton(onClick = {
-                    haptics(IridiumHaptic.Tick)
-                    onAction(ReaderAction.SetFontScale(prefs.fontScale - 0.1f))
-                }) {
+                IridiumIconButton(
+                    onClick = { onAction(ReaderAction.SetFontScale(prefs.fontScale - 0.1f)) },
+                    haptic = IridiumHaptic.Tick,
+                ) {
                     Icon(IridiumIcons.Remove, contentDescription = stringResource(R.string.reader_settings_text_smaller))
                 }
-                IconButton(onClick = {
-                    haptics(IridiumHaptic.Tick)
-                    onAction(ReaderAction.SetFontScale(prefs.fontScale + 0.1f))
-                }) {
+                IridiumIconButton(
+                    onClick = { onAction(ReaderAction.SetFontScale(prefs.fontScale + 0.1f)) },
+                    haptic = IridiumHaptic.Tick,
+                ) {
                     Icon(IridiumIcons.Add, contentDescription = stringResource(R.string.reader_settings_text_larger))
                 }
             }
@@ -221,19 +235,15 @@ internal fun ReaderSettingsContent(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                IconButton(
-                    onClick = {
-                        haptics(IridiumHaptic.Tick)
-                        onAction(ReaderAction.SetFontFamily(prefs.fontFamily.previous()))
-                    },
+                IridiumIconButton(
+                    onClick = { onAction(ReaderAction.SetFontFamily(prefs.fontFamily.previous())) },
+                    haptic = IridiumHaptic.Tick,
                 ) {
                     Icon(IridiumIcons.Remove, contentDescription = "Previous font")
                 }
-                IconButton(
-                    onClick = {
-                        haptics(IridiumHaptic.Tick)
-                        onAction(ReaderAction.SetFontFamily(prefs.fontFamily.next()))
-                    },
+                IridiumIconButton(
+                    onClick = { onAction(ReaderAction.SetFontFamily(prefs.fontFamily.next())) },
+                    haptic = IridiumHaptic.Tick,
                 ) {
                     Icon(IridiumIcons.Add, contentDescription = "Next font")
                 }
@@ -278,32 +288,17 @@ internal fun ReaderSettingsContent(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                ButtonGroup(modifier = Modifier.weight(1.4f)) {
-                    ToggleButton(
-                        checked = prefs.textAlign == TextAlign.LEFT,
-                        onCheckedChange = {
-                            haptics(IridiumHaptic.Select)
-                            onAction(ReaderAction.SetTextAlign(TextAlign.LEFT))
-                        },
-                        modifier = Modifier.weight(1f),
-                    ) { Text(stringResource(R.string.reader_settings_align_left), style = MaterialTheme.typography.labelSmall) }
-                    ToggleButton(
-                        checked = prefs.textAlign == TextAlign.JUSTIFY,
-                        onCheckedChange = {
-                            haptics(IridiumHaptic.Select)
-                            onAction(ReaderAction.SetTextAlign(TextAlign.JUSTIFY))
-                        },
-                        modifier = Modifier.weight(1f),
-                    ) { Text(stringResource(R.string.reader_settings_align_full), style = MaterialTheme.typography.labelSmall) }
-                    ToggleButton(
-                        checked = prefs.textAlign == TextAlign.ORIGINAL,
-                        onCheckedChange = {
-                            haptics(IridiumHaptic.Select)
-                            onAction(ReaderAction.SetTextAlign(TextAlign.ORIGINAL))
-                        },
-                        modifier = Modifier.weight(1f),
-                    ) { Text(stringResource(R.string.reader_settings_align_auto), style = MaterialTheme.typography.labelSmall) }
-                }
+                val alignChoices = listOf(TextAlign.LEFT, TextAlign.JUSTIFY, TextAlign.ORIGINAL)
+                IridiumChoiceGroup(
+                    options = listOf(
+                        IridiumChoiceOption(stringResource(R.string.reader_settings_align_left)),
+                        IridiumChoiceOption(stringResource(R.string.reader_settings_align_full)),
+                        IridiumChoiceOption(stringResource(R.string.reader_settings_align_auto)),
+                    ),
+                    selectedIndex = alignChoices.indexOf(prefs.textAlign).coerceAtLeast(0),
+                    onSelect = { onAction(ReaderAction.SetTextAlign(alignChoices[it])) },
+                    modifier = Modifier.weight(1.4f),
+                )
             }
 
             Spacer(Modifier.height(8.dp))

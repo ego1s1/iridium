@@ -2,8 +2,11 @@ package com.iridium.feature.library.impl
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import com.iridium.core.designsystem.IridiumTheme
 import com.iridium.core.model.LibraryQuery
 import kotlinx.collections.immutable.toImmutableList
@@ -28,7 +31,6 @@ class LibraryScreenTest {
     ) = LibraryUiState(
         books = books.toImmutableList(),
         query = LibraryQuery(text = text),
-        refreshing = false,
         filterOpen = false,
     )
 
@@ -96,5 +98,26 @@ class LibraryScreenTest {
             }
         }
         composeTestRule.onNodeWithText("Treasure Island").assertIsDisplayed()
+    }
+
+    @Test
+    fun `swiping down on the library grid does not trigger rescan`() {
+        val actions = mutableListOf<LibraryAction>()
+        composeTestRule.setContent {
+            IridiumTheme(expressiveMotion = false) {
+                LibraryScreen(
+                    uiState = state(
+                        books = listOf(TestData.book(id = "1", title = "Treasure Island")),
+                    ),
+                    hasStorageAccess = true,
+                    onGrantAccess = {},
+                    onAction = actions::add,
+                    onReadClick = {},
+                    onDetailsClick = {},
+                )
+            }
+        }
+        composeTestRule.onNodeWithTag(LibraryTestTags.Grid).performTouchInput { swipeDown() }
+        assertTrue(actions.none { it is LibraryAction.Rescan })
     }
 }

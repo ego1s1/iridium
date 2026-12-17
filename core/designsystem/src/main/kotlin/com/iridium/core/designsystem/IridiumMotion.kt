@@ -43,17 +43,17 @@ object IridiumMotion {
     val EmphasizedDecelerate: Easing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
     val EmphasizedAccelerate: Easing = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
 
-    const val EnterScreenMs = 260
-    const val ExitScreenMs = 160
+    const val EnterScreenMs = 220
+    const val ExitScreenMs = 140
     const val ChromeAutoHideMs = 3000L
     const val PageTurnMs = 180
-    const val CoverMorphMs = 280
+    const val CoverMorphMs = 240
     const val DoubleTapZoomMs = 300
     const val FlingGlideMs = 360
-    const val ReaderFadeInMs = 150
-    const val ReaderFadeOutMs = 120
-    const val TabEnterMs = 240
-    const val TabExitMs = 160
+    const val ReaderFadeInMs = 140
+    const val ReaderFadeOutMs = 110
+    const val TabEnterMs = 200
+    const val TabExitMs = 140
 
     /** Robert Penner ease-out quad: fast start, soft landing for pan flings. */
     val EaseOutQuad: Easing = Easing { fraction -> 1f - (1f - fraction) * (1f - fraction) }

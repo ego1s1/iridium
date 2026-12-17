@@ -71,19 +71,21 @@ internal suspend fun capturePage(
             Handler(Looper.getMainLooper()),
         )
     } ?: return null
-    val canvas = android.graphics.Canvas(bitmap)
-    val paint = android.graphics.Paint().apply { color = fillArgb }
-    if (blankTopPx > 0) {
-        canvas.drawRect(0f, 0f, bitmap.width.toFloat(), blankTopPx.toFloat(), paint)
-    }
-    if (blankBottomPx > 0) {
-        canvas.drawRect(
-            0f,
-            (bitmap.height - blankBottomPx).toFloat(),
-            bitmap.width.toFloat(),
-            bitmap.height.toFloat(),
-            paint,
-        )
+    if (blankTopPx > 0 || blankBottomPx > 0) {
+        val canvas = android.graphics.Canvas(bitmap)
+        val paint = android.graphics.Paint().apply { color = fillArgb }
+        if (blankTopPx > 0) {
+            canvas.drawRect(0f, 0f, bitmap.width.toFloat(), blankTopPx.toFloat(), paint)
+        }
+        if (blankBottomPx > 0) {
+            canvas.drawRect(
+                0f,
+                (bitmap.height - blankBottomPx).toFloat(),
+                bitmap.width.toFloat(),
+                bitmap.height.toFloat(),
+                paint,
+            )
+        }
     }
     return bitmap
 }

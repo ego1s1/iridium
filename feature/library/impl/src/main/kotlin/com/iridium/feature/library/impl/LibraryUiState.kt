@@ -19,7 +19,6 @@ import kotlinx.collections.immutable.persistentListOf
 data class LibraryUiState(
     val books: ImmutableList<Book>,
     val query: LibraryQuery,
-    val refreshing: Boolean,
     val filterOpen: Boolean,
     /** Determinate scan progress (done/total); null when idle. */
     val indexProgress: IndexProgress? = null,

@@ -64,6 +64,7 @@ class ReaderHostFragment : Fragment(), EpubNavigatorFragment.Listener {
         }
         val config = EpubNavigatorFragment.Configuration(
             selectionActionModeCallback = selectionActionModeCallback,
+            shouldApplyInsetsPadding = false,
         ).also { cfg ->
             cfg.registerJavascriptInterface("IridiumReader") { _ ->
                 IridiumReaderJsInterface { src -> store.showImage(src) }

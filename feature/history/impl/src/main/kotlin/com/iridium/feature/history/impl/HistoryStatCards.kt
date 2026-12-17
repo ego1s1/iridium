@@ -137,7 +137,7 @@ internal fun CompanionStatCard(
             Text(
                 text = label,
                 style = IridiumEmphasized.labelLarge,
-                color = contentColor.copy(alpha = 0.85f),
+                color = contentColor,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .fillMaxWidth()

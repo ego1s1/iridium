@@ -18,7 +18,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -42,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import com.iridium.core.designsystem.IridiumEmphasized
 import com.iridium.core.designsystem.IridiumFilledTonalIconButton
 import com.iridium.core.designsystem.IridiumHaptic
+import com.iridium.core.designsystem.IridiumIconButton
 import com.iridium.core.designsystem.IridiumIcons
 import com.iridium.core.designsystem.rememberIridiumHaptics
 import com.iridium.core.model.LibraryFilter
@@ -125,7 +125,6 @@ fun LibrarySearchIsland(
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
     shadowElevation: Dp = 0.dp,
 ) {
-    val haptics = rememberIridiumHaptics()
     val keyboard = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
     Surface(
@@ -147,11 +146,9 @@ fun LibrarySearchIsland(
             },
             trailingIcon = {
                 if (text.isNotEmpty()) {
-                    IconButton(
-                        onClick = {
-                            haptics(IridiumHaptic.Select)
-                            onTextChange("")
-                        },
+                    IridiumIconButton(
+                        onClick = { onTextChange("") },
+                        haptic = IridiumHaptic.Select,
                         modifier = Modifier.testTag(LibraryChromeTestTags.SearchClear),
                     ) {
                         Icon(

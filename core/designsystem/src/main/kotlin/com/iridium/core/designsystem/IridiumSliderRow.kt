@@ -280,20 +280,23 @@ fun IridiumSquigglySliderThumb(
     val isPressed by interactionSource.collectIsPressedAsState()
     val isDragging = sliderState.isDragging
     val active = isPressed || isDragging
+    val expressiveMotion = LocalExpressiveMotionEnabled.current
+    val thumbSpec: androidx.compose.animation.core.FiniteAnimationSpec<androidx.compose.ui.unit.Dp> =
+        if (expressiveMotion) IridiumMotion.defaultSpatialSpec() else androidx.compose.animation.core.snap()
 
     val width by animateDpAsState(
         targetValue = if (active) 6.dp else 4.dp,
-        animationSpec = IridiumMotion.defaultSpatialSpec(),
+        animationSpec = thumbSpec,
         label = "thumbWidth",
     )
     val height by animateDpAsState(
         targetValue = if (active) 26.dp else 20.dp,
-        animationSpec = IridiumMotion.defaultSpatialSpec(),
+        animationSpec = thumbSpec,
         label = "thumbHeight",
     )
     val cornerRadius by animateDpAsState(
         targetValue = if (active) 3.dp else 2.dp,
-        animationSpec = IridiumMotion.defaultSpatialSpec(),
+        animationSpec = thumbSpec,
         label = "thumbCorner",
     )
 

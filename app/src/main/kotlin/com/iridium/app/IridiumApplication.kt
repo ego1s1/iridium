@@ -60,7 +60,21 @@ class IridiumApplication : Application(), SingletonImageLoader.Factory {
             }
             .build()
 
+    @Suppress("DEPRECATION")
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        val cache = SingletonImageLoader.get(this).memoryCache ?: return
+        when {
+            level >= TRIM_MEMORY_BACKGROUND || level == TRIM_MEMORY_RUNNING_CRITICAL -> {
+                cache.clear()
+            }
+            level >= TRIM_MEMORY_UI_HIDDEN || level == TRIM_MEMORY_RUNNING_LOW -> {
+                cache.trimToSize(cache.maxSize / 2)
+            }
+        }
+    }
+
     private companion object {
-        const val MEMORY_CACHE_HEAP_FRACTION = 0.25
+        const val MEMORY_CACHE_HEAP_FRACTION = 0.15
     }
 }

@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,9 +16,9 @@ import androidx.compose.ui.unit.dp
 import com.iridium.core.designsystem.IridiumHaptic
 import com.iridium.core.designsystem.IridiumIcons
 import com.iridium.core.designsystem.IridiumLinkedFolderCard
+import com.iridium.core.designsystem.IridiumPrimaryButton
 import com.iridium.core.designsystem.IridiumSectionCard
 import com.iridium.core.designsystem.IridiumSettingRow
-import com.iridium.core.designsystem.rememberIridiumHaptics
 
 /** Public tab content for the main viewport. */
 @Composable
@@ -35,17 +34,14 @@ internal fun StorageSection(
     onSyncNow: () -> Unit,
     driveAvailable: Boolean = true,
 ) {
-    val haptics = rememberIridiumHaptics()
     IridiumSectionCard(
         title = stringResource(R.string.settings_card_storage),
         icon = IridiumIcons.Folder,
     ) {
         val folderCount = state.linkedFolders.size
-        Button(
-            onClick = {
-                haptics(IridiumHaptic.Select)
-                onAddFolder()
-            },
+        IridiumPrimaryButton(
+            onClick = onAddFolder,
+            haptic = IridiumHaptic.Select,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(56.dp),
@@ -81,14 +77,16 @@ internal fun StorageSection(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         state.revokedFolders.forEach { uri ->
-            IridiumSettingRow(
-                title = stringResource(R.string.settings_storage_revoked_title),
-                subtitle = stringResource(
-                    R.string.settings_storage_revoked_body,
-                    displayNameForTreeUri(uri),
-                ),
-                onClick = { onAction(SettingsAction.RemoveLinkedFolder(uri)) },
-            )
+            key(uri) {
+                IridiumSettingRow(
+                    title = stringResource(R.string.settings_storage_revoked_title),
+                    subtitle = stringResource(
+                        R.string.settings_storage_revoked_body,
+                        displayNameForTreeUri(uri),
+                    ),
+                    onClick = { onAction(SettingsAction.RemoveLinkedFolder(uri)) },
+                )
+            }
         }
     }
         IridiumSectionCard(

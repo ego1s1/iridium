@@ -45,7 +45,6 @@ class LibraryViewModelTest {
     fun `ui state starts empty without a loading gate`() = runTest {
         val state = viewModel.uiState.value
         assertTrue(state.books.isEmpty())
-        assertFalse(state.refreshing)
     }
 
     @Test
@@ -181,5 +180,31 @@ class LibraryViewModelTest {
         // extra pass), so the folder pick is never dropped.
         gate.complete(Unit)
         viewModel.uiState.first { repository.filesystemScans == 3 }
+    }
+
+    @Test
+    fun `launch folder check runs only once per process gate across viewmodel recreation`() = runTest {
+        viewModel.uiState.first { repository.filesystemScans > 0 }
+        val before = repository.filesystemScans
+        val sharedGate = LaunchScanGate()
+
+        val first = LibraryViewModel(
+            savedStateHandle = SavedStateHandle(),
+            repository = repository,
+            preferences = preferences,
+            launchScanGate = sharedGate,
+        )
+        first.uiState.first { repository.filesystemScans > before }
+        val afterFirst = repository.filesystemScans
+
+        val recreated = LibraryViewModel(
+            savedStateHandle = SavedStateHandle(),
+            repository = repository,
+            preferences = preferences,
+            launchScanGate = sharedGate,
+        )
+        recreated.uiState.first { it.ready }
+        runCurrent()
+        assertEquals(afterFirst, repository.filesystemScans)
     }
 }

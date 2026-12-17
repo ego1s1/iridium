@@ -80,7 +80,7 @@ internal fun LibrarySortFilterSheet(
             Spacer(Modifier.height(4.dp))
             Text(
                 text = stringResource(R.string.library_sheet_display),
-                style = IridiumEmphasized.titleLarge,
+                style = IridiumEmphasized.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.semantics { heading() },
             )
@@ -104,7 +104,7 @@ internal fun LibrarySortFilterSheet(
                 )
                 val columnChoices = listOf(2, 3, 4)
                 IridiumChoiceGroup(
-                    options = columnChoices.map { IridiumChoiceOption(it.toString()) },
+                    options = columnChoices.map { IridiumChoiceOption("$it cols") },
                     selectedIndex = columnChoices
                         .indexOf(display.gridColumns)
                         .coerceAtLeast(0),

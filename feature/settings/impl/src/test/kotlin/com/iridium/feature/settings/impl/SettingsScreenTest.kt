@@ -1,6 +1,7 @@
 package com.iridium.feature.settings.impl
 
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -148,5 +149,37 @@ class SettingsScreenTest {
         }
 
         composeTestRule.onNodeWithText("Sync with Drive").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun aboutSectionRendersOwnerCardVersionAndLinks() {
+        var licensesClicked = false
+        composeTestRule.setContent {
+            IridiumTheme(expressiveMotion = false) {
+                SettingsScreen(
+                    state = SettingsUiState(),
+                    appVersion = "1.0.0-test",
+                    onAction = {},
+                    onLicensesClick = { licensesClicked = true },
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("About").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText("Offline EPUB reader").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText("Version 1.0.0-test").performScrollTo().assertIsDisplayed()
+
+        composeTestRule.onNodeWithText("Repository owner").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText("Priyanshu Sharma")
+            .performScrollTo()
+            .assertIsDisplayed()
+            .assertHasClickAction()
+        composeTestRule.onNodeWithText("@ego1s1").performScrollTo().assertIsDisplayed()
+
+        composeTestRule.onNodeWithText("Privacy").performScrollTo().performClick()
+        composeTestRule.onNodeWithText("Close").assertIsDisplayed().performClick()
+
+        composeTestRule.onNodeWithText("Open-source licenses").performScrollTo().performClick()
+        assertTrue(licensesClicked)
     }
 }

@@ -222,6 +222,7 @@ internal fun SettingsScreen(
                 scrollBehavior = scrollBehavior,
             )
         },
+        contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0),
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
     ) { padding ->
         com.iridium.core.designsystem.IridiumContentWell(

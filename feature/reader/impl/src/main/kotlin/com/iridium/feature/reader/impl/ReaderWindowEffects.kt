@@ -89,13 +89,12 @@ internal fun ReaderWindowEffects(
             controller.show(WindowInsetsCompat.Type.systemBars())
         } else {
             controller.hide(WindowInsetsCompat.Type.systemBars())
-            // While chrome is hidden, re-assert hide periodically so cancelled
-            // predictive-back or transient system reveals cannot leave bars stuck.
-            watchdogJob = scope.launch {
-                while (isActive) {
-                    delay(BAR_WATCHDOG_INTERVAL_MS)
-                    controller.hide(WindowInsetsCompat.Type.systemBars())
-                }
+        }
+
+        watchdogJob = scope.launch {
+            while (isActive) {
+                controller.hide(WindowInsetsCompat.Type.systemBars())
+                delay(BAR_WATCHDOG_INTERVAL_MS)
             }
         }
 

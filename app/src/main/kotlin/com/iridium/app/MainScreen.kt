@@ -17,15 +17,19 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationRail
@@ -116,6 +120,11 @@ fun NavGraphBuilder.mainScreen(
  * circle), each keeping its own state so a settings visit never loses the
  * grid's scroll position. System back jumps home to the library.
  */
+@OptIn(
+    ExperimentalLayoutApi::class,
+    androidx.compose.material3.ExperimentalMaterial3Api::class,
+    androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class,
+)
 @Composable
 internal fun MainScreen(
     onReadClick: (String) -> Unit,
@@ -250,7 +259,9 @@ internal fun MainScreen(
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
                                 .windowInsetsPadding(
-                                    WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom),
+                                    WindowInsets.navigationBarsIgnoringVisibility
+                                        .only(WindowInsetsSides.Bottom)
+                                        .union(WindowInsets.displayCutout.only(WindowInsetsSides.Bottom)),
                                 )
                                 .padding(bottom = 16.dp),
                         ) {

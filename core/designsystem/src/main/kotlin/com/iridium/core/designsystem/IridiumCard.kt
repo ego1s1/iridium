@@ -1,6 +1,7 @@
 package com.iridium.core.designsystem
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -42,7 +43,7 @@ fun IridiumExpressiveCard(
 
     val scale by animateFloatAsState(
         targetValue = if (isPressed && enabled && expressiveMotion) 0.97f else 1f,
-        animationSpec = IridiumMotion.defaultSpatialSpec(),
+        animationSpec = if (expressiveMotion) IridiumMotion.defaultSpatialSpec() else snap(),
         label = "expressiveCardScale",
     )
 

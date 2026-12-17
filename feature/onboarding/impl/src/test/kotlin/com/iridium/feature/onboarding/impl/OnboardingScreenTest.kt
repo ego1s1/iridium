@@ -1,5 +1,8 @@
 package com.iridium.feature.onboarding.impl
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -41,6 +44,7 @@ class OnboardingScreenTest {
         }
         composeTestRule.onNodeWithText("Get started").assertIsDisplayed()
         composeTestRule.onNodeWithText("Skip").assertIsDisplayed()
+        composeTestRule.onNodeWithText("No account, no ads, no tracking.").assertDoesNotExist()
     }
 
     @Test
@@ -63,7 +67,7 @@ class OnboardingScreenTest {
     }
 
     @Test
-    fun `the access step explains folders and offers the picker`() {
+    fun `the access step leads with its title and folder picker`() {
         composeTestRule.setContent {
             IridiumTheme(expressiveMotion = false) {
                 OnboardingScreen(
@@ -73,9 +77,13 @@ class OnboardingScreenTest {
                 )
             }
         }
-        composeTestRule.onNodeWithText("Where are your books?").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Where are your books?")
+            .assertIsDisplayed()
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
         composeTestRule.onNodeWithText("Choose folders").assertIsDisplayed()
         composeTestRule.onNodeWithText("Continue").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Only EPUB discovery uses this. Your files never leave the device.")
+            .assertDoesNotExist()
     }
 
     @Test
@@ -113,7 +121,9 @@ class OnboardingScreenTest {
                 )
             }
         }
-        composeTestRule.onNodeWithText("Make reading yours").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Make reading yours")
+            .assertIsDisplayed()
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
         // Lower rows may sit below the fold in the small test window.
         composeTestRule.onNodeWithText("Text size").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithText("Line spacing").performScrollTo().assertIsDisplayed()
@@ -131,8 +141,11 @@ class OnboardingScreenTest {
                 )
             }
         }
-        composeTestRule.onNodeWithText("Make it yours").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Make it yours")
+            .assertIsDisplayed()
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
         composeTestRule.onNodeWithText("Theme").assertIsDisplayed()
         composeTestRule.onNodeWithText("Continue").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Everything stays on this device.").assertDoesNotExist()
     }
 }

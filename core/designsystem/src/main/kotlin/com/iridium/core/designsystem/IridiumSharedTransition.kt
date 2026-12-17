@@ -73,7 +73,10 @@ fun Modifier.sharedBookContainer(bookId: String): Modifier {
             enter = fadeIn(IridiumMotion.screenEnterSpec()),
             exit = fadeOut(IridiumMotion.screenExitSpec()),
             boundsTransform = IridiumMotion.coverMorphTransform(),
-            resizeMode = SharedTransitionScope.ResizeMode.RemeasureToBounds,
+            resizeMode = SharedTransitionScope.ResizeMode.ScaleToBounds(
+                contentScale = ContentScale.Crop,
+                alignment = Alignment.Center,
+            ),
         )
     }
 }
@@ -147,17 +150,28 @@ fun wizardExit(expressive: Boolean = true): ExitTransition =
         },
     )
 
-/** Reader expands from the book card into the screen and shrinks back on exit. */
-fun readerEnter(): EnterTransition =
-    fadeIn(animationSpec = IridiumMotion.readerEnterSpec()) +
-        scaleIn(
-            initialScale = 0.92f,
-            animationSpec = IridiumMotion.defaultSpatialSpec(),
-        )
+/** Reader opens with a GPU-only fade + subtle scale (no AndroidView remeasure). */
+fun readerEnter(expressive: Boolean = true): EnterTransition =
+    if (!expressive) {
+        fadeIn(animationSpec = IridiumMotion.calmFadeSpec())
+    } else {
+        fadeIn(animationSpec = IridiumMotion.readerEnterSpec()) +
+            scaleIn(
+                initialScale = 0.94f,
+                animationSpec = IridiumMotion.fastSpatialSpec(),
+            )
+    }
 
-fun readerExit(): ExitTransition =
-    fadeOut(animationSpec = IridiumMotion.readerExitSpec()) +
-        scaleOut(
-            targetScale = 0.92f,
-            animationSpec = IridiumMotion.defaultEffectsSpec(),
-        )
+fun readerExit(expressive: Boolean = true): ExitTransition =
+    if (!expressive) {
+        fadeOut(animationSpec = IridiumMotion.calmFadeSpec())
+    } else {
+        fadeOut(animationSpec = IridiumMotion.readerExitSpec()) +
+            scaleOut(
+                targetScale = 0.96f,
+                animationSpec = tween(
+                    durationMillis = IridiumMotion.ReaderFadeOutMs,
+                    easing = IridiumMotion.EmphasizedAccelerate,
+                ),
+            )
+    }

@@ -169,8 +169,8 @@ internal class DataStorePreferencesDataSource @Inject constructor(
             hideErrors = this[LIBRARY_HIDE_ERRORS] ?: false,
             displayMode = this[LIBRARY_DISPLAY_MODE]?.let {
                 runCatching { LibraryDisplayMode.valueOf(it) }
-                    .getOrDefault(LibraryDisplayMode.COMPACT)
-            } ?: LibraryDisplayMode.COMPACT,
+                    .getOrDefault(LibraryDisplayMode.COVER_ONLY)
+            } ?: LibraryDisplayMode.COVER_ONLY,
             // Normalises legacy values: 0 was "auto" (which resolved to 2
             // columns on every phone) and 5/6 are no longer offered. Anything
             // outside 2..4 becomes the default, otherwise a stale 0 would reach

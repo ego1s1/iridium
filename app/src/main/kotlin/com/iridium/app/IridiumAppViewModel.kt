@@ -8,6 +8,7 @@ import com.iridium.core.model.MotionStyle
 import com.iridium.core.model.ThemePreferences
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.util.concurrent.atomic.AtomicReference
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -61,6 +62,7 @@ class IridiumAppViewModel @Inject constructor(
         )
 
     private val pendingCrash = MutableStateFlow(false)
+    private val onboardingIncompleteAtLaunch = AtomicReference<Boolean?>(null)
 
     val uiState: StateFlow<AppUiState> = combine(
         preferences.themePreferences,
@@ -68,14 +70,22 @@ class IridiumAppViewModel @Inject constructor(
         preferences.crashReportingEnabled,
         preferences.crashReportingAsked,
         pendingCrash,
+        preferences.onboardingCompleted,
     ) { values ->
         @Suppress("UNCHECKED_CAST")
+        val crashAsked = values[3] as Boolean
+        val hasPending = values[4] as Boolean
+        val onboardingDone = values[5] as Boolean
+        onboardingIncompleteAtLaunch.compareAndSet(null, !onboardingDone)
+        // Defer the consent dialog on the first launch (including right after
+        // onboarding finishes) until a subsequent launch or a pending report.
+        val suppressConsent = onboardingIncompleteAtLaunch.get() == true && !hasPending
         AppUiState(
             theme = values[0] as ThemePreferences,
             motionStyle = values[1] as MotionStyle,
             crashReportingEnabled = values[2] as Boolean,
-            crashConsentAsked = values[3] as Boolean,
-            hasPendingCrashReport = values[4] as Boolean,
+            crashConsentAsked = crashAsked || suppressConsent,
+            hasPendingCrashReport = hasPending,
         )
     }.stateIn(
         scope = viewModelScope,

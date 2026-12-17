@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -16,15 +17,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,11 +33,20 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.iridium.core.designsystem.IridiumAlertDialog
 import com.iridium.core.designsystem.IridiumHaptic
+import com.iridium.core.designsystem.IridiumIconButton
 import com.iridium.core.designsystem.IridiumIcons
+import com.iridium.core.designsystem.IridiumPrimaryButton
 import com.iridium.core.designsystem.IridiumSheet
+import com.iridium.core.designsystem.IridiumTextButton
 import com.iridium.core.designsystem.rememberIridiumHaptics
 import com.iridium.core.model.Highlight
 import com.iridium.core.model.HighlightColor
@@ -58,7 +64,9 @@ internal fun ReaderTocSheet(
         Text(
             stringResource(R.string.reader_toc_title),
             style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(horizontal = 20.dp),
+            modifier = Modifier
+                .padding(horizontal = 20.dp)
+                .semantics { heading() },
         )
         Spacer(Modifier.height(8.dp))
         LazyColumn(
@@ -69,6 +77,7 @@ internal fun ReaderTocSheet(
             itemsIndexed(toc, key = { index, entry -> "$index:${entry.href}" }) { _, entry ->
                 Column(
                     Modifier.fillMaxWidth()
+                        .heightIn(min = 48.dp)
                         .clickable { onEntryClick(entry) }
                         .padding(horizontal = 20.dp, vertical = 10.dp),
                 ) {
@@ -95,12 +104,13 @@ internal fun ReaderHighlightsSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val haptics = rememberIridiumHaptics()
     IridiumSheet(onDismiss = onDismiss, modifier = modifier) {
         Text(
             pluralStringResource(R.plurals.reader_highlights_title, highlights.size, highlights.size),
             style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(horizontal = 20.dp),
+            modifier = Modifier
+                .padding(horizontal = 20.dp)
+                .semantics { heading() },
         )
         Spacer(Modifier.height(8.dp))
         if (highlights.isEmpty()) {
@@ -125,11 +135,9 @@ internal fun ReaderHighlightsSheet(
                 }
             }
         }
-        TextButton(
-            onClick = {
-                haptics(IridiumHaptic.Select)
-                onExport()
-            },
+        IridiumTextButton(
+            onClick = onExport,
+            haptic = IridiumHaptic.Select,
             modifier = Modifier.align(Alignment.End).padding(horizontal = 12.dp, vertical = 4.dp),
         ) {
             Text(stringResource(R.string.reader_highlights_export))
@@ -156,7 +164,6 @@ private fun HighlightRow(
             )
             .padding(horizontal = 20.dp, vertical = 10.dp),
     ) {
-        val haptics = rememberIridiumHaptics()
         Box(
             Modifier.size(16.dp)
                 .clip(CircleShape)
@@ -185,10 +192,7 @@ private fun HighlightRow(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        IconButton(onClick = {
-            haptics(IridiumHaptic.Warning)
-            onDelete()
-        }) {
+        IridiumIconButton(onClick = onDelete, haptic = IridiumHaptic.Warning) {
             Icon(IridiumIcons.Delete, contentDescription = stringResource(R.string.reader_highlight_delete))
         }
     }
@@ -207,9 +211,14 @@ internal fun AddHighlightDialog(
     var color by remember { mutableStateOf(HighlightColor.YELLOW) }
     var note by remember { mutableStateOf("") }
     val haptics = rememberIridiumHaptics()
-    AlertDialog(
+    IridiumAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.reader_add_highlight_title)) },
+        title = {
+            Text(
+                stringResource(R.string.reader_add_highlight_title),
+                modifier = Modifier.semantics { heading() },
+            )
+        },
         text = {
             Column {
                 Row(
@@ -237,12 +246,12 @@ internal fun AddHighlightDialog(
             }
         },
         confirmButton = {
-            Button(onClick = { onSave(color, note.ifBlank { null }) }) {
+            IridiumPrimaryButton(onClick = { onSave(color, note.ifBlank { null }) }) {
                 Text(stringResource(R.string.reader_add_highlight_save))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.reader_dialog_cancel)) }
+            IridiumTextButton(onClick = onDismiss) { Text(stringResource(R.string.reader_dialog_cancel)) }
         },
         modifier = modifier,
     )
@@ -258,13 +267,24 @@ private fun ColorDot(
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .size(if (selected) 40.dp else 32.dp)
+            .size(48.dp)
             .clip(CircleShape)
-            .background(Color(highlightTint(color)))
-            .clickable(onClick = onClick),
+            .semantics {
+                this.selected = selected
+                contentDescription = color.name.lowercase()
+            }
+            .clickable(role = Role.RadioButton, onClick = onClick),
     ) {
-        if (selected) {
-            Text("✓", color = Color.Black)
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .size(if (selected) 36.dp else 28.dp)
+                .clip(CircleShape)
+                .background(Color(highlightTint(color))),
+        ) {
+            if (selected) {
+                Text("✓", color = Color.Black)
+            }
         }
     }
 }

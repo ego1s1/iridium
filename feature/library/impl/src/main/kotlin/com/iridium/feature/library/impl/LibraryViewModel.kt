@@ -44,6 +44,7 @@ class LibraryViewModel @Inject constructor(
     private val savedStateHandle: SavedStateHandle,
     private val repository: BooksRepository,
     private val preferences: IridiumPreferencesDataSource,
+    private val launchScanGate: LaunchScanGate = LaunchScanGate(),
 ) : ViewModel() {
 
     /**
@@ -66,7 +67,6 @@ class LibraryViewModel @Inject constructor(
     private val menuBook = MutableStateFlow<Book?>(null)
     private val menuDeleteConfirm = MutableStateFlow(false)
 
-    private val refreshing = MutableStateFlow(false)
     private val filterOpen = MutableStateFlow(false)
 
     /**
@@ -113,7 +113,7 @@ class LibraryViewModel @Inject constructor(
 
     val uiState: StateFlow<LibraryUiState> = combine(
         combine(books, query, ::Shelf),
-        combine(refreshing, filterOpen, _libraryReady, ::Chrome),
+        combine(filterOpen, _libraryReady, ::Chrome),
         combine(indexProgress, contentHits, ::Indexing),
         preferences.libraryDisplay,
         combine(menuBook, menuDeleteConfirm, ::MenuChrome),
@@ -127,7 +127,6 @@ class LibraryViewModel @Inject constructor(
         LibraryUiState(
             books = shelf.books.toImmutableList(),
             query = shelf.query,
-            refreshing = chrome.refreshing,
             filterOpen = chrome.filterOpen,
             indexProgress = indexing.progress,
             contentHits = indexing.contentHits.toImmutableList(),
@@ -142,7 +141,6 @@ class LibraryViewModel @Inject constructor(
         initialValue = LibraryUiState(
             books = persistentListOf(),
             query = LibraryQuery(),
-            refreshing = false,
             filterOpen = false,
             ready = false,
         ),
@@ -170,11 +168,14 @@ class LibraryViewModel @Inject constructor(
 
     init {
         beginLibraryReadyTrace()
-        // Background rescan after the cached shelf is on screen: never show a
-        // launch spinner or compete with initial Room + thumbnail loads.
+        // Single non-blocking folder check after the cached shelf is on screen,
+        // gated once per process so rotation or returning from the reader
+        // never re-scans.
         viewModelScope.launch {
             _libraryReady.first { it }
-            scan(showSpinner = false)
+            if (launchScanGate.claim()) {
+                scan()
+            }
         }
         // Content search rides the same typed text but its own debounce: FTS
         // is cheap per query, yet we still avoid a query per keystroke.
@@ -258,7 +259,6 @@ class LibraryViewModel @Inject constructor(
 
     /** Ephemeral chrome state kept out of the query/data flows. */
     private data class Chrome(
-        val refreshing: Boolean,
         val filterOpen: Boolean,
         val ready: Boolean,
     )
@@ -301,7 +301,7 @@ class LibraryViewModel @Inject constructor(
      * nothing is ever copied. A scan during a running scan folds into at
      * most one follow-up run.
      */
-    private fun scan(showSpinner: Boolean = true) {
+    private fun scan() {
         viewModelScope.launch {
             // No linked folders, no scan: running the repository with an
             // empty folder set would read as an empty device and prune the
@@ -314,18 +314,14 @@ class LibraryViewModel @Inject constructor(
                 return@launch
             }
             try {
-                if (showSpinner) {
-                    scanPending.incrementAndGet()
-                    refreshing.value = true
-                }
+                scanPending.incrementAndGet()
                 try {
                     do {
                         scanQueued.set(false)
                         runScan()
                     } while (scanQueued.getAndSet(false))
                 } finally {
-                    if (showSpinner && scanPending.decrementAndGet() == 0) {
-                        refreshing.value = false
+                    if (scanPending.decrementAndGet() == 0) {
                         indexProgress.value = null
                     }
                 }
@@ -336,7 +332,7 @@ class LibraryViewModel @Inject constructor(
             // but before the unlock would otherwise be lost. Drain it now the
             // lock is free: tryLock succeeds (re-runs) or a fresh holder owns
             // the run (idempotent queued flag).
-            if (scanQueued.getAndSet(false)) scan(showSpinner = showSpinner)
+            if (scanQueued.getAndSet(false)) scan()
         }
     }
 

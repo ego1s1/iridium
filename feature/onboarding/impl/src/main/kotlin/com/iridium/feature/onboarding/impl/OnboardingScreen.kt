@@ -139,14 +139,12 @@ internal fun OnboardingScreen(
                     stepIndex = 0,
                     totalSteps = 3,
                     title = stringResource(R.string.onboarding_access_title),
-                    body = stringResource(R.string.onboarding_access_body),
                     onBack = { onAction(OnboardingAction.BackStep) },
                     onSkip = {
                         onAction(OnboardingAction.Skip)
                     },
                     onContinue = { onAction(OnboardingAction.Advance) },
                     continueLabel = stringResource(R.string.onboarding_continue),
-                    continueCaption = "",
                 ) {
                     AccessOptions(
                         folders = target.folders,
@@ -158,14 +156,12 @@ internal fun OnboardingScreen(
                     stepIndex = 1,
                     totalSteps = 3,
                     title = stringResource(R.string.onboarding_reading_title),
-                    body = stringResource(R.string.onboarding_reading_body),
                     onBack = { onAction(OnboardingAction.BackStep) },
                     onSkip = {
                         onAction(OnboardingAction.Skip)
                     },
                     onContinue = { onAction(OnboardingAction.Advance) },
                     continueLabel = stringResource(R.string.onboarding_continue),
-                    continueCaption = "",
                 ) {
                     ReadingOptions(prefs = target.prefs, onAction = onAction)
                 }
@@ -173,7 +169,6 @@ internal fun OnboardingScreen(
                     stepIndex = 2,
                     totalSteps = 3,
                     title = stringResource(R.string.onboarding_appearance_title),
-                    body = stringResource(R.string.onboarding_appearance_body),
                     onBack = { onAction(OnboardingAction.BackStep) },
                     onSkip = {
                         onAction(OnboardingAction.Skip)
@@ -182,7 +177,6 @@ internal fun OnboardingScreen(
                         onAction(OnboardingAction.Finish)
                     },
                     continueLabel = stringResource(R.string.onboarding_continue),
-                    continueCaption = stringResource(R.string.onboarding_appearance_caption),
                 ) {
                     AppearanceOptions(theme = target.theme, onAction = onAction)
                 }

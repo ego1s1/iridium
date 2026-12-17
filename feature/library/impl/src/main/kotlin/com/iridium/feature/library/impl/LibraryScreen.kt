@@ -3,6 +3,9 @@ package com.iridium.feature.library.impl
 import android.content.Intent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.snap
+import com.iridium.core.designsystem.IridiumMotion
+import com.iridium.core.designsystem.LocalExpressiveMotionEnabled
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,7 +29,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -193,6 +195,7 @@ internal fun LibraryScreen(
                 modifier = Modifier.testTag("librarySnackbar"),
             )
         },
+        contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0),
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
     ) { padding ->
         Surface(Modifier.fillMaxSize().padding(padding)) {
@@ -242,7 +245,6 @@ private fun LibraryContent(
 ) {
     val books = state.books
     val query = state.query
-    val refreshing = state.refreshing
     val indexProgress = state.indexProgress
     val contentHits = state.contentHits
     val gridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
@@ -294,7 +296,7 @@ private fun LibraryContent(
             // Thin determinate bar: scanning never hides the books already on
             // screen, and large rescans never read as a stuck spinner.
             val progress = indexProgress
-            if (refreshing && progress != null && progress.total > 0) {
+            if (progress != null && progress.total > 0) {
                 IridiumProgressBar(
                     progress = {
                         progress.done.coerceAtMost(progress.total).toFloat() / progress.total
@@ -303,9 +305,7 @@ private fun LibraryContent(
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
-            PullToRefreshBox(
-                isRefreshing = refreshing,
-                onRefresh = { onAction(LibraryAction.Rescan) },
+            Box(
                 modifier = Modifier.weight(1f).fillMaxSize(),
             ) {
                 if (books.isEmpty()) {
@@ -443,16 +443,19 @@ private fun LibrarySearchIslandOverlay(
                 gridState.firstVisibleItemScrollOffset > 0
         }
     }
+    val expressiveMotion = LocalExpressiveMotionEnabled.current
     val islandColor by animateColorAsState(
         targetValue = if (scrolled) {
             MaterialTheme.colorScheme.surfaceContainerHighest
         } else {
             MaterialTheme.colorScheme.surfaceContainerHigh
         },
+        animationSpec = if (expressiveMotion) IridiumMotion.defaultEffectsSpec() else snap(),
         label = "searchIslandColor",
     )
     val islandElevation by animateDpAsState(
         targetValue = if (scrolled) 6.dp else 0.dp,
+        animationSpec = if (expressiveMotion) IridiumMotion.defaultSpatialSpec() else snap(),
         label = "searchIslandElevation",
     )
     Box(

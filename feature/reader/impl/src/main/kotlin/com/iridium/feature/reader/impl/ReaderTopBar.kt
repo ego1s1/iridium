@@ -6,7 +6,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -21,6 +20,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import com.iridium.core.designsystem.IridiumHaptic
+import com.iridium.core.designsystem.IridiumIconButton
 import com.iridium.core.designsystem.IridiumIcons
 import com.iridium.core.designsystem.rememberIridiumHaptics
 
@@ -62,7 +62,6 @@ internal fun ReaderTopBar(
     onAddHighlight: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val haptics = rememberIridiumHaptics()
     // Opaque surface: no blur means text must not show through.
     TopAppBar(
         modifier = modifier,
@@ -86,43 +85,28 @@ internal fun ReaderTopBar(
             }
         },
         navigationIcon = {
-            IconButton(onClick = {
-                haptics(IridiumHaptic.Select)
-                onBackClick()
-            }) {
+            IridiumIconButton(onClick = onBackClick) {
                 Icon(IridiumIcons.Back, contentDescription = stringResource(R.string.reader_action_back))
             }
         },
         actions = {
-            IconButton(onClick = {
-                haptics(IridiumHaptic.Select)
-                onAction(ReaderAction.OpenToc)
-            }) {
+            IridiumIconButton(onClick = { onAction(ReaderAction.OpenToc) }) {
                 Icon(IridiumIcons.List, contentDescription = stringResource(R.string.reader_toc_title))
             }
-            IconButton(onClick = {
-                haptics(IridiumHaptic.Select)
-                onAction(ReaderAction.OpenHighlights)
-            }) {
+            IridiumIconButton(onClick = { onAction(ReaderAction.OpenHighlights) }) {
                 Icon(
                     IridiumIcons.Highlight,
                     contentDescription = stringResource(R.string.reader_action_highlights),
                 )
             }
-            IconButton(onClick = {
-                haptics(IridiumHaptic.Select)
-                onAction(ReaderAction.OpenSettings)
-            }) {
+            IridiumIconButton(onClick = { onAction(ReaderAction.OpenSettings) }) {
                 Icon(
                     IridiumIcons.Settings,
                     contentDescription = stringResource(R.string.reader_action_settings),
                 )
             }
             var menuOpen by remember { mutableStateOf(false) }
-            IconButton(onClick = {
-                haptics(IridiumHaptic.Select)
-                menuOpen = true
-            }) {
+            IridiumIconButton(onClick = { menuOpen = true }) {
                 Icon(IridiumIcons.More, contentDescription = stringResource(R.string.reader_action_more))
             }
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {

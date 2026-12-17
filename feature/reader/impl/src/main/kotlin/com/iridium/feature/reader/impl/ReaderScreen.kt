@@ -1,7 +1,9 @@
 package com.iridium.feature.reader.impl
 
+import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.view.View
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseOut
@@ -24,6 +26,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -54,7 +57,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
-import androidx.navigation.toRoute
 import com.iridium.core.designsystem.IridiumEmptyState
 import com.iridium.core.designsystem.IridiumHaptic
 import com.iridium.core.designsystem.IridiumIcons
@@ -64,25 +66,25 @@ import com.iridium.core.designsystem.findActivity
 import com.iridium.core.designsystem.readerEnter
 import com.iridium.core.designsystem.readerExit
 import com.iridium.core.designsystem.rememberIridiumHaptics
-import com.iridium.core.designsystem.sharedBookContainer
 import com.iridium.core.model.resolvedColors
 import com.iridium.feature.reader.api.ReaderRoute
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.withContext
 
-fun NavGraphBuilder.readerScreen(onBackClick: () -> Unit) {
+fun NavGraphBuilder.readerScreen(
+    onBackClick: () -> Unit,
+    expressiveMotion: Boolean = true,
+) {
     composable<ReaderRoute>(
-        enterTransition = { readerEnter() },
-        exitTransition = { readerExit() },
-        popEnterTransition = { readerEnter() },
-        popExitTransition = { readerExit() },
-    ) { backStackEntry ->
-        val bookId = backStackEntry.toRoute<ReaderRoute>().bookId
+        enterTransition = { readerEnter(expressiveMotion) },
+        exitTransition = { readerExit(expressiveMotion) },
+        popEnterTransition = { readerEnter(expressiveMotion) },
+        popExitTransition = { readerExit(expressiveMotion) },
+    ) {
         CompositionLocalProvider(LocalNavAnimatedVisibilityScope provides this) {
             ReaderRoute(
                 onBackClick = onBackClick,
-                modifier = Modifier.sharedBookContainer(bookId),
             )
         }
     }
@@ -243,6 +245,36 @@ internal fun ReaderScreen(
     var outgoingPage by remember { mutableStateOf<ImageBitmap?>(null) }
     var navigatorView by remember { mutableStateOf<View?>(null) }
     var sliding by remember { mutableStateOf(false) }
+
+    val appContext = context.applicationContext
+    DisposableEffect(appContext) {
+        val trimCallback = object : ComponentCallbacks2 {
+            override fun onConfigurationChanged(newConfig: Configuration) = Unit
+
+            @Deprecated("Deprecated in Java")
+            override fun onLowMemory() {
+                if (!sliding) {
+                    outgoingPage = null
+                    clearCaptureBuffers()
+                }
+            }
+
+            @Suppress("DEPRECATION")
+            override fun onTrimMemory(level: Int) {
+                if (!sliding && (
+                    level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN ||
+                        level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW ||
+                        level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL
+                    )
+                ) {
+                    outgoingPage = null
+                    clearCaptureBuffers()
+                }
+            }
+        }
+        appContext.registerComponentCallbacks(trimCallback)
+        onDispose { appContext.unregisterComponentCallbacks(trimCallback) }
+    }
     // Paged only, so the page-turn slide is always active.
     val slideEnabled = true
     val resolvedColors = remember(state.prefs) { state.prefs.resolvedColors() }
@@ -328,6 +360,10 @@ internal fun ReaderScreen(
     // The root is painted the resolved page color so transparent system bars,
     // letterboxing and overscroll all match the book instead of leaking the
     // dark app surface as mismatched strips.
+    // Exclude only the status bar (ignoring visibility so chrome toggles never
+    // resize/repaginate); Readium's own vertical padding is reduced to 12dp.
+    val readerSafeInsets = WindowInsets.statusBarsIgnoringVisibility.only(WindowInsetsSides.Top)
+
     val pageBg = Color(pageFillArgb)
     Box(
         modifier = modifier
@@ -342,17 +378,13 @@ internal fun ReaderScreen(
                 },
             ),
     ) {
-        // Readium content fills the entire window with zero reserved insets:
-        // chrome (top bar, scrubber) is a pure overlay and may cover text.
-        // No insets are applied here so toggling chrome can never resize the
-        // WebView or repaginate the book; page margins come from the book's
-        // own CSS/Readium preferences, not the container.
         NavigatorHost(
             bookId = state.book.id,
             sessionReady = sessionReady,
             onViewReady = { navigatorView = it },
             modifier = Modifier
                 .fillMaxSize()
+                .windowInsetsPadding(readerSafeInsets)
                 .graphicsLayer { translationX = slideShift.value },
         )
         // The outgoing page. The two layers never overlap on screen (one
@@ -365,6 +397,7 @@ internal fun ReaderScreen(
                 contentScale = ContentScale.FillBounds,
                 modifier = Modifier
                     .fillMaxSize()
+                    .windowInsetsPadding(readerSafeInsets)
                     .graphicsLayer { translationX = slideShift.value - slideDir * screenWidthPx },
             )
         }

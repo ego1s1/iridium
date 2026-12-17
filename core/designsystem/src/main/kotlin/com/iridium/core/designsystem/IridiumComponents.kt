@@ -38,6 +38,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 
@@ -86,6 +88,7 @@ fun IridiumSectionCard(
                         text = title,
                         style = IridiumEmphasized.titleLarge,
                         color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.semantics { heading() },
                     )
                 }
             }
@@ -130,12 +133,10 @@ fun IridiumLinkedFolderCard(
                 maxLines = 1,
                 modifier = Modifier.weight(1f),
             )
-            IconButton(
-                onClick = {
-                    haptics(IridiumHaptic.Warning)
-                    onRemove()
-                },
-                modifier = removeModifier.size(40.dp),
+            IridiumIconButton(
+                onClick = onRemove,
+                haptic = IridiumHaptic.Warning,
+                modifier = removeModifier,
             ) {
                 Icon(
                     imageVector = IridiumIcons.Close,

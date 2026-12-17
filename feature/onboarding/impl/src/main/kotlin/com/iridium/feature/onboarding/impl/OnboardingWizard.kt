@@ -29,18 +29,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import kotlinx.coroutines.flow.Flow
@@ -61,6 +56,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
@@ -72,7 +69,10 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.iridium.core.designsystem.IridiumEmphasized
 import com.iridium.core.designsystem.IridiumHaptic
-import com.iridium.core.designsystem.rememberIridiumHaptics
+import com.iridium.core.designsystem.IridiumIconButton
+import com.iridium.core.designsystem.IridiumPrimaryButton
+import com.iridium.core.designsystem.IridiumProgressBar
+import com.iridium.core.designsystem.IridiumTextButton
 import com.iridium.core.designsystem.rememberLinkedFolderPicker
 import kotlin.math.roundToInt
 import com.iridium.core.designsystem.IridiumEnter
@@ -98,17 +98,14 @@ internal fun WizardStep(
     stepIndex: Int,
     totalSteps: Int,
     title: String,
-    body: String,
     onBack: () -> Unit,
     onSkip: () -> Unit,
     onContinue: (() -> Unit)? = null,
     continueLabel: String,
-    continueCaption: String,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
     Column(modifier = modifier.fillMaxSize()) {
-        val haptics = rememberIridiumHaptics()
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
@@ -116,10 +113,7 @@ internal fun WizardStep(
                 .windowInsetsPadding(WindowInsets.statusBars)
                 .padding(horizontal = 8.dp),
         ) {
-            IconButton(onClick = {
-                haptics(IridiumHaptic.Tick)
-                onBack()
-            }) {
+            IridiumIconButton(onClick = onBack, haptic = IridiumHaptic.Tick) {
                 Icon(IridiumIcons.Back, contentDescription = stringResource(R.string.onboarding_back))
             }
             Text(
@@ -130,10 +124,7 @@ internal fun WizardStep(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = {
-                haptics(IridiumHaptic.Tick)
-                onSkip()
-            }) {
+            IridiumTextButton(onClick = onSkip, haptic = IridiumHaptic.Tick) {
                 Text(stringResource(R.string.onboarding_skip))
             }
         }
@@ -155,12 +146,11 @@ internal fun WizardStep(
                         animationSpec = IridiumMotion.calmFadeSpec(),
                         label = "stepSegment",
                     )
-                    LinearProgressIndicator(
+                    IridiumProgressBar(
                         progress = { fill },
+                        animated = false,
                         modifier = Modifier.weight(1f).height(4.dp)
                             .testTag(OnboardingTestTags.stepSegment(index)),
-                        color = MaterialTheme.colorScheme.primary,
-                        trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                     )
                 }
             }
@@ -172,12 +162,10 @@ internal fun WizardStep(
                 .padding(horizontal = 24.dp),
         ) {
             Spacer(Modifier.height(16.dp))
-            Text(text = title, style = IridiumEmphasized.headlineMedium)
-            Spacer(Modifier.height(8.dp))
             Text(
-                text = body,
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                text = title,
+                style = IridiumEmphasized.headlineMedium,
+                modifier = Modifier.semantics { heading() },
             )
             Spacer(Modifier.height(16.dp))
             IridiumSectionCard { content() }
@@ -189,30 +177,17 @@ internal fun WizardStep(
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                Box(
                     modifier = Modifier
                         .padding(horizontal = 24.dp, vertical = 16.dp)
                         .windowInsetsPadding(WindowInsets.navigationBars),
                 ) {
-                    Button(
-                        onClick = {
-                            haptics(IridiumHaptic.PrimaryAction)
-                            onContinue()
-                        },
+                    IridiumPrimaryButton(
+                        onClick = onContinue,
                         modifier = Modifier.fillMaxWidth().height(56.dp)
                             .testTag(OnboardingTestTags.ContinueButton),
                     ) {
                         Text(continueLabel)
-                    }
-                    if (continueCaption.isNotBlank()) {
-                        Text(
-                            text = continueCaption,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.padding(top = 8.dp),
-                        )
                     }
                 }
             }

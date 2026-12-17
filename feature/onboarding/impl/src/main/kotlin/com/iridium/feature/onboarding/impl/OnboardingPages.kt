@@ -30,15 +30,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import kotlinx.coroutines.flow.Flow
@@ -58,7 +53,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
@@ -76,10 +72,13 @@ import com.iridium.core.designsystem.rememberLinkedFolderPicker
 import kotlin.math.roundToInt
 import com.iridium.core.designsystem.IridiumEnter
 import com.iridium.core.designsystem.IridiumEnterKind
+import com.iridium.core.designsystem.IridiumIconButton
 import com.iridium.core.designsystem.IridiumIcons
 import com.iridium.core.designsystem.IridiumMotion
+import com.iridium.core.designsystem.IridiumPrimaryButton
 import com.iridium.core.designsystem.IridiumSectionCard
 import com.iridium.core.designsystem.IridiumSettingSwitch
+import com.iridium.core.designsystem.IridiumTextButton
 import com.iridium.core.designsystem.IridiumThemeSwatch
 import com.iridium.core.designsystem.LocalExpressiveMotionEnabled
 import com.iridium.core.designsystem.SchemePickerRow
@@ -88,7 +87,7 @@ import com.iridium.core.model.ColorSchemeChoice
 import com.iridium.core.model.ReaderFontFamily
 import com.iridium.core.model.resolvedColors
 import com.iridium.core.model.pageBackgroundArgb
-import com.iridium.core.model.isLightScheme
+import com.iridium.core.model.pageForegroundArgb
 import com.iridium.core.model.ReaderPreferences
 import com.iridium.core.model.ThemeMode
 import com.iridium.core.model.ThemePreferences
@@ -130,7 +129,7 @@ internal fun WelcomeContent(
                     .weight(1f)
                     .padding(horizontal = 12.dp, vertical = 16.dp),
             )
-            TextButton(onClick = onSkip) {
+            IridiumTextButton(onClick = onSkip) {
                 Text(stringResource(R.string.onboarding_skip))
             }
         }
@@ -211,20 +210,11 @@ internal fun WelcomeContent(
                 enter = IridiumEnter.enter(IridiumEnterKind.RISE),
                 exit = IridiumEnter.exit(IridiumEnterKind.RISE),
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Button(
-                        onClick = onGetStarted,
-                        modifier = Modifier.fillMaxWidth().testTag(OnboardingTestTags.Cta),
-                    ) {
-                        Text(stringResource(R.string.onboarding_get_started))
-                    }
-                    Text(
-                        text = stringResource(R.string.onboarding_get_started_caption),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(top = 12.dp),
-                    )
+                IridiumPrimaryButton(
+                    onClick = onGetStarted,
+                    modifier = Modifier.fillMaxWidth().testTag(OnboardingTestTags.Cta),
+                ) {
+                    Text(stringResource(R.string.onboarding_get_started))
                 }
             }
         }
@@ -253,11 +243,9 @@ internal fun AccessOptions(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = modifier.fillMaxWidth(),
     ) {
-        Button(
-            onClick = {
-                haptics(IridiumHaptic.Select)
-                launchPicker()
-            },
+        IridiumPrimaryButton(
+            onClick = launchPicker,
+            haptic = IridiumHaptic.Select,
             modifier = Modifier.fillMaxWidth().height(56.dp).testTag(OnboardingTestTags.AccessGrant),
         ) {
             Text(
@@ -278,32 +266,6 @@ internal fun AccessOptions(
                 )
             }
         }
-        Text(
-            text = if (folders.isNotEmpty()) {
-                pluralStringResource(
-                    R.plurals.onboarding_access_granted,
-                    folders.size,
-                    folders.size,
-                )
-            } else {
-                stringResource(R.string.onboarding_access_hint)
-            },
-            style = MaterialTheme.typography.bodySmall,
-            color = if (folders.isNotEmpty()) {
-                MaterialTheme.colorScheme.onSurfaceVariant
-            } else {
-                MaterialTheme.colorScheme.error
-            },
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Text(
-            text = stringResource(R.string.onboarding_access_note),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth(),
-        )
     }
 }
 
@@ -318,7 +280,11 @@ internal fun ReadingOptions(
         modifier = modifier.fillMaxWidth(),
     ) {
         val haptics = rememberIridiumHaptics()
-        Text(stringResource(R.string.onboarding_reading_text_size), style = MaterialTheme.typography.titleMedium)
+        Text(
+            text = stringResource(R.string.onboarding_reading_text_size),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.semantics { heading() },
+        )
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = "${(prefs.fontScale * 100).roundToInt()}%",
@@ -327,28 +293,32 @@ internal fun ReadingOptions(
             )
             // Quantized tenths: repeated float +/-0.1f accumulates error,
             // and the buttons park at the clamps instead of overshooting.
-            IconButton(
+            IridiumIconButton(
                 onClick = {
-                    haptics(IridiumHaptic.Tick)
                     val stepped = ((prefs.fontScale * 10).roundToInt() - 1) / 10f
                     onAction(OnboardingAction.SetFontScale(stepped))
                 },
                 enabled = prefs.fontScale > 0.5f,
+                haptic = IridiumHaptic.Tick,
             ) {
                 Icon(IridiumIcons.Remove, contentDescription = stringResource(R.string.onboarding_text_smaller))
             }
-            IconButton(
+            IridiumIconButton(
                 onClick = {
-                    haptics(IridiumHaptic.Tick)
                     val stepped = ((prefs.fontScale * 10).roundToInt() + 1) / 10f
                     onAction(OnboardingAction.SetFontScale(stepped))
                 },
                 enabled = prefs.fontScale < 3f,
+                haptic = IridiumHaptic.Tick,
             ) {
                 Icon(IridiumIcons.Add, contentDescription = stringResource(R.string.onboarding_text_larger))
             }
         }
-        Text(stringResource(R.string.onboarding_reading_line_spacing), style = MaterialTheme.typography.titleMedium)
+        Text(
+            text = stringResource(R.string.onboarding_reading_line_spacing),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.semantics { heading() },
+        )
         // Draft thumb while dragging: prefs-backed value lags the gesture, so
         // rendering it directly makes the thumb snap back mid-scrub.
         var lineHeightDraft by remember(prefs.lineHeight) { mutableFloatStateOf(prefs.lineHeight) }
@@ -377,7 +347,11 @@ internal fun ReadingOptions(
                 modifier = Modifier.weight(2f),
             )
         }
-        Text(stringResource(R.string.onboarding_reading_colors), style = MaterialTheme.typography.titleMedium)
+        Text(
+            text = stringResource(R.string.onboarding_reading_colors),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.semantics { heading() },
+        )
         ReaderThemeSwatches(
             selected = prefs.theme,
             onSelect = { onAction(OnboardingAction.SetReaderTheme(it)) },
@@ -449,9 +423,10 @@ internal fun ReaderThemeSwatches(
         ColorSchemeChoice.entries.forEach { theme ->
             IridiumThemeSwatch(
                 background = Color(theme.pageBackgroundArgb()),
-                contentColor = if (theme.isLightScheme()) Color.Black else Color.White,
+                contentColor = Color(theme.pageForegroundArgb()),
                 selected = selected == theme,
                 onSelect = { onSelect(theme) },
+                contentDescription = theme.name.lowercase().replace('_', ' '),
             )
         }
     }
@@ -467,7 +442,11 @@ internal fun AppearanceOptions(
         verticalArrangement = Arrangement.spacedBy(16.dp),
         modifier = modifier.fillMaxWidth(),
     ) {
-        Text(stringResource(R.string.onboarding_theme), style = MaterialTheme.typography.titleMedium)
+        Text(
+            text = stringResource(R.string.onboarding_theme),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.semantics { heading() },
+        )
         val themeModes = listOf(
             ThemeMode.SYSTEM to stringResource(R.string.onboarding_theme_system),
             ThemeMode.LIGHT to stringResource(R.string.onboarding_theme_light),
@@ -481,7 +460,11 @@ internal fun AppearanceOptions(
             onSelect = { index -> onAction(OnboardingAction.SetThemeMode(themeModes[index].first)) },
             modifier = Modifier.testTag(OnboardingTestTags.AppearanceThemeOptions),
         )
-        Text(stringResource(R.string.onboarding_colors), style = MaterialTheme.typography.titleMedium)
+        Text(
+            text = stringResource(R.string.onboarding_colors),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.semantics { heading() },
+        )
         SchemePickerRow(
             theme = theme,
             onDynamic = { onAction(OnboardingAction.SetDynamicColor(true)) },

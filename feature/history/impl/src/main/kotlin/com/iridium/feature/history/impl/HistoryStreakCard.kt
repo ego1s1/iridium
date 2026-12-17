@@ -18,6 +18,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.iridium.core.designsystem.IridiumEmphasized
@@ -48,6 +50,7 @@ internal fun HistoryStreakCard(
                     text = stringResource(R.string.history_stats_streak),
                     style = IridiumEmphasized.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.semantics { heading() },
                 )
                 Box(
                     contentAlignment = Alignment.Center,
