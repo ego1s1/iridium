@@ -1,6 +1,9 @@
 import com.android.build.api.dsl.ApplicationExtension
 import com.android.build.api.dsl.CommonExtension
 import com.android.build.api.dsl.LibraryExtension
+import com.android.build.api.variant.ApplicationAndroidComponentsExtension
+import com.android.build.api.variant.HostTestBuilder
+import com.android.build.api.variant.LibraryAndroidComponentsExtension
 import org.gradle.api.JavaVersion
 import org.gradle.api.Project
 import org.gradle.kotlin.dsl.configure
@@ -44,7 +47,13 @@ internal fun Project.configureAndroidLibraryDefaults() {
             unitTests.isIncludeAndroidResources = true
         }
     }
-    disableReleaseUnitTests()
+    extensions.configure<LibraryAndroidComponentsExtension> {
+        beforeVariants { builder ->
+            if (builder.buildType == "release" || builder.buildType == "benchmark") {
+                builder.hostTests[HostTestBuilder.UNIT_TEST_TYPE]?.enable = false
+            }
+        }
+    }
 }
 
 internal fun Project.configureAndroidApplicationDefaults() {
@@ -58,16 +67,23 @@ internal fun Project.configureAndroidApplicationDefaults() {
             unitTests.isIncludeAndroidResources = true
         }
     }
-    disableReleaseUnitTests()
+    extensions.configure<ApplicationAndroidComponentsExtension> {
+        beforeVariants { builder ->
+            if (builder.buildType == "release" || builder.buildType == "benchmark") {
+                builder.hostTests[HostTestBuilder.UNIT_TEST_TYPE]?.enable = false
+            }
+        }
+    }
 }
 
 /**
- * Debug and release unit tests compile and run the same `src/test` sources, so the
- * release variant run is redundant. Disabled so `./gradlew test` stays green.
+ * Debug, release, and benchmark unit tests compile and run the same `src/test`
+ * sources, so the release and benchmark variant runs are redundant. Disabled so
+ * `./gradlew test` stays green.
  */
 internal fun Project.disableReleaseUnitTests() {
     tasks.configureEach {
-        if (name.endsWith("ReleaseUnitTest")) {
+        if (name.endsWith("ReleaseUnitTest") || name.endsWith("BenchmarkUnitTest")) {
             enabled = false
         }
     }
