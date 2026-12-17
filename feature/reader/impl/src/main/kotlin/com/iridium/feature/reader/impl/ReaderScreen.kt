@@ -125,10 +125,11 @@ internal fun ReaderRoute(
         )
     }
 
-    // Crisp buzzy tick the moment text becomes selected, which is now the only
-    // immediate feedback: the definition waits for the Dictionary action.
-    LaunchedEffect(selectedText) {
-        if (selectedText != null) haptics(IridiumHaptic.TextSelect)
+    // Tight mechanical snap when selection engages, followed by micro-ticks as handles move.
+    LaunchedEffect(Unit) {
+        viewModel.selectionHaptics.collect { isStart ->
+            haptics(if (isStart) IridiumHaptic.TextSelect else IridiumHaptic.FrequentTick)
+        }
     }
 
     LaunchedEffect(Unit) {
@@ -157,19 +158,6 @@ internal fun ReaderRoute(
                 ReaderMessage.SelectTextFirst -> {
                     haptics(IridiumHaptic.Reject)
                     snackbarHost.showSnackbar(context.getString(R.string.reader_select_text_first))
-                }
-                ReaderMessage.HighlightSaved -> {
-                    haptics(IridiumHaptic.Confirm)
-                    snackbarHost.showSnackbar(context.getString(R.string.reader_highlight_saved))
-                }
-                is ReaderMessage.ShareExport -> {
-                    val shared = shareAnnotations(context, message)
-                    if (shared) {
-                        haptics(IridiumHaptic.Confirm)
-                    } else {
-                        haptics(IridiumHaptic.Reject)
-                        snackbarHost.showSnackbar(context.getString(R.string.reader_share_failed))
-                    }
                 }
                 ReaderMessage.Pop -> onBackClick()
             }
@@ -229,7 +217,6 @@ internal fun ReaderScreen(
 ) {
     val context = LocalContext.current
     val activity = context.findActivity()
-    var showAddDialog by remember { mutableStateOf(false) }
     val haptics = rememberIridiumHaptics()
 
     // Full-page cross-slide page turn: the outgoing page and the incoming page
@@ -445,7 +432,6 @@ internal fun ReaderScreen(
                     author = state.book.author,
                     onBackClick = onBackClick,
                     onAction = onAction,
-                    onAddHighlight = { showAddDialog = true },
                     // Full-bleed to the top: the bar's surface paints behind
                     // the status bar/cutout so the chrome reads as one piece,
                     // and the bar's own inset pads its content. Adding outer
@@ -491,15 +477,6 @@ internal fun ReaderScreen(
             onDismiss = { onAction(ReaderAction.CloseToc) },
         )
     }
-    if (state.highlightsOpen) {
-        ReaderHighlightsSheet(
-            highlights = state.highlights,
-            focusedId = state.focusedHighlightId,
-            onDelete = { onAction(ReaderAction.DeleteHighlight(it)) },
-            onExport = { onAction(ReaderAction.ExportAnnotations) },
-            onDismiss = { onAction(ReaderAction.CloseHighlights) },
-        )
-    }
     dictionaryState?.let { dict ->
         // Keyed by word so each fresh selection replays the popup's
         // entrance after the lookup grace period.
@@ -524,15 +501,6 @@ internal fun ReaderScreen(
                 onDismiss = { onAction(ReaderAction.DismissImage) },
             )
         }
-    }
-    if (showAddDialog) {
-        AddHighlightDialog(
-            onSave = { color, note ->
-                showAddDialog = false
-                onAction(ReaderAction.AddHighlight(color, note))
-            },
-            onDismiss = { showAddDialog = false },
-        )
     }
 }
 
@@ -560,24 +528,4 @@ private fun ReaderOpenFailed(
         onAction = onBackClick,
         modifier = modifier,
     )
-}
-
-/** Shares an annotation export via Markdown + HTML intents (SAF/share). Returns false when undeliverable. */
-private fun shareAnnotations(context: Context, msg: ReaderMessage.ShareExport): Boolean {
-    val markdown = Intent(Intent.ACTION_SEND).apply {
-        type = "text/plain"
-        putExtra(Intent.EXTRA_SUBJECT, msg.filename + ".md")
-        putExtra(Intent.EXTRA_TEXT, msg.markdown)
-    }
-    val html = Intent(Intent.ACTION_SEND).apply {
-        type = "text/html"
-        putExtra(Intent.EXTRA_HTML_TEXT, msg.html)
-        putExtra(Intent.EXTRA_SUBJECT, msg.filename + ".html")
-    }
-    val chooser = Intent.createChooser(
-        markdown,
-        context.getString(R.string.reader_highlights_export),
-    )
-    chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, arrayOf(html))
-    return runCatching { context.startActivity(chooser) }.isSuccess
 }

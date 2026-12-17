@@ -6,6 +6,20 @@ User-facing entries only. One line per user-visible change.
 
 _Nothing yet._
 
+## 0.1.7
+
+### Changed
+
+- Simplified the reader top bar by removing highlights and the duplicate overflow menu.
+- Tighter mechanical haptics when selecting text and dragging selection handles.
+- Replaced the history timeline with a focused reading stats tab.
+- Updated onboarding, settings about section, and Material 3 Expressive components across the app.
+- Replaced pull-to-refresh with a single non-blocking folder check after launch, and deferred the crash-reporting prompt past first launch.
+
+### Fixed
+
+- Rewrote ebook open/exit transitions without per-frame layout remeasurement and wired `onTrimMemory` cache eviction.
+
 ## 0.1.3
 
 ### Changed

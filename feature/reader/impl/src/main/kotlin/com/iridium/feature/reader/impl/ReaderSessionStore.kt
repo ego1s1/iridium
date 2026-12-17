@@ -52,8 +52,11 @@ sealed interface ReaderSessionEvent {
     /** An action requested from platform UI (the selection bar). */
     data class ActionRequested(val action: ReaderAction) : ReaderSessionEvent
 
-    /** The user tapped a highlight decoration. */
-    data class DecorationTapped(val decorationId: String) : ReaderSessionEvent
+    /** Selection mode engaged: triggers an immediate tight haptic snap. */
+    data object SelectionStarted : ReaderSessionEvent
+
+    /** Selection handles adjusted: triggers a throttled micro-tick. */
+    data object SelectionAdjusted : ReaderSessionEvent
 
     /** An external http(s) link was activated in the content. */
     data class ExternalLink(val url: String) : ReaderSessionEvent

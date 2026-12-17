@@ -16,7 +16,6 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.launch
-import org.readium.r2.navigator.DecorableNavigator
 import org.readium.r2.navigator.HyperlinkNavigator
 import org.readium.r2.navigator.epub.EpubNavigatorFragment
 import org.readium.r2.navigator.epub.EpubPreferences
@@ -118,7 +117,6 @@ class ReaderHostFragment : Fragment(), EpubNavigatorFragment.Listener {
         navigator = nav
         store.navigator = nav
         nav.addInputListener(chromeTapListener)
-        nav.addDecorationListener(DECORATION_GROUP, decorationListener)
         viewLifecycleOwner.lifecycleScope.launch {
             store.emit(ReaderSessionEvent.NavigatorAttached)
         }
@@ -132,7 +130,6 @@ class ReaderHostFragment : Fragment(), EpubNavigatorFragment.Listener {
         selectionMode = null
         navigator?.let {
             it.removeInputListener(chromeTapListener)
-            it.removeDecorationListener(decorationListener)
         }
         if (store.navigator === navigator) store.navigator = null
         navigator = null
@@ -183,13 +180,6 @@ class ReaderHostFragment : Fragment(), EpubNavigatorFragment.Listener {
         override fun onKey(event: KeyEvent): Boolean = false
     }
 
-    private val decorationListener = object : DecorableNavigator.Listener {
-        override fun onDecorationActivated(event: DecorableNavigator.OnActivatedEvent): Boolean {
-            store.tryEmit(ReaderSessionEvent.DecorationTapped(event.decoration.id))
-            return true
-        }
-    }
-
     /**
      * The WebView's own selection bar, carrying Iridium's two actions.
      *
@@ -204,16 +194,17 @@ class ReaderHostFragment : Fragment(), EpubNavigatorFragment.Listener {
      * explicit, and each reads the selection fresh when tapped.
      */
     private var selectionMode: ActionMode? = null
+    private var lastSelectionTickMs: Long = 0L
 
     private val selectionActionModeCallback = object : ActionMode.Callback {
         override fun onCreateActionMode(mode: ActionMode?, menu: Menu?): Boolean {
             // Returning false aborts the nascent selection.
             selectionMode = mode
+            lastSelectionTickMs = android.os.SystemClock.uptimeMillis()
+            store.tryEmit(ReaderSessionEvent.SelectionStarted)
             menu?.clear()
             menu?.add(Menu.NONE, ACTION_DICTIONARY, 0, R.string.reader_selection_dictionary)
             menu?.add(Menu.NONE, ACTION_WEB_SEARCH, 1, R.string.reader_selection_web_search)
-            // Publish the text for the selection haptic. Deliberately no
-            // finish(): the mode must outlive the drag.
             viewLifecycleOwner.lifecycleScope.launch {
                 kotlinx.coroutines.delay(SELECTION_PUBLISH_DELAY_MS)
                 fetchSelection()
@@ -221,7 +212,14 @@ class ReaderHostFragment : Fragment(), EpubNavigatorFragment.Listener {
             return true
         }
 
-        override fun onPrepareActionMode(mode: ActionMode?, menu: Menu?): Boolean = false
+        override fun onPrepareActionMode(mode: ActionMode?, menu: Menu?): Boolean {
+            val now = android.os.SystemClock.uptimeMillis()
+            if (now - lastSelectionTickMs >= SELECTION_ADJUST_THROTTLE_MS) {
+                lastSelectionTickMs = now
+                store.tryEmit(ReaderSessionEvent.SelectionAdjusted)
+            }
+            return false
+        }
 
         override fun onActionItemClicked(mode: ActionMode?, item: MenuItem?): Boolean {
             val action = when (item?.itemId) {
@@ -270,7 +268,7 @@ class ReaderHostFragment : Fragment(), EpubNavigatorFragment.Listener {
         private const val ACTION_DICTIONARY = 1
         private const val ACTION_WEB_SEARCH = 2
         private const val SELECTION_PUBLISH_DELAY_MS = 250L
-        private const val DECORATION_GROUP = "highlights"
+        private const val SELECTION_ADJUST_THROTTLE_MS = 60L
 
         fun newInstance() = ReaderHostFragment()
     }

@@ -1,21 +1,18 @@
 Iridium is an EPUB reader that gets out of the way.
 
-Read EPUBs already on your device. Point Iridium at a folder and your shelf fills in with covers, search, sorts and a continue-reading shelf — your files stay exactly where they are, nothing is copied or uploaded.
+Read EPUBs already on your device. Point Iridium at a folder and your shelf fills in with covers, search, sorts, and a resume button — your files stay exactly where they are, nothing is copied or uploaded.
 
 READING
-• Paged and scrolled flow
-• Per-book themes: light, sepia, grey, dark and pure black for AMOLED
-• Text size, alignment, brightness and volume-key paging
-• Immersive full-screen mode with a progress slider
+• Paged flow with per-book themes: light, sepia, grey, dark, and pure black for AMOLED
+• Custom reader palettes, extra dim, and night light
+• Text size, font, line spacing, alignment, brightness, and volume-key paging
+• Dictionary lookup and web search from the text-selection bar
+• Tap-to-view image showcase
 
-HIGHLIGHTS AND NOTES
-• Highlight in six colours and attach a note
-• Jump back to any highlight from the book's details
-• Bookmarks for the places you want to return to
-
-SEARCH
+SEARCH & STATS
 • Full-text search inside your books, not just titles
 • Results show the sentence around each match and open straight to that chapter
+• Reading stats dashboard tracking books started, finished, streaks, and activity
 
 PRIVATE BY DESIGN
 • No account, no ads, no tracking

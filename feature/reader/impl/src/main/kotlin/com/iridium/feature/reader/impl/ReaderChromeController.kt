@@ -10,9 +10,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * Chrome + sheet visibility for the reader. Owns the five visibility flows,
- * the auto-hide timer, and the focused highlight id so open/close/toggle
- * paths share one implementation instead of copy-pasted flag blocks.
+ * Chrome + sheet visibility for the reader. Owns the visibility flows
+ * and the auto-hide timer.
  */
 internal class ReaderChromeController(private val scope: CoroutineScope) {
 
@@ -25,16 +24,11 @@ internal class ReaderChromeController(private val scope: CoroutineScope) {
     val themeSheetOpen: StateFlow<Boolean> = _themeSheetOpen.asStateFlow()
     private val _tocOpen = MutableStateFlow(false)
     val tocOpen: StateFlow<Boolean> = _tocOpen.asStateFlow()
-    private val _highlightsOpen = MutableStateFlow(false)
-    val highlightsOpen: StateFlow<Boolean> = _highlightsOpen.asStateFlow()
-    private val _focusedHighlightId = MutableStateFlow<String?>(null)
-    val focusedHighlightId: StateFlow<String?> = _focusedHighlightId.asStateFlow()
 
     private var chromeJob: Job? = null
 
     fun anySheetOpen(): Boolean =
-        _settingsOpen.value || _themeSheetOpen.value ||
-            _tocOpen.value || _highlightsOpen.value
+        _settingsOpen.value || _themeSheetOpen.value || _tocOpen.value
 
     fun openSettings() = openSheet(_settingsOpen, pinChrome = true)
     fun closeSettings() = closeSheet(_settingsOpen)
@@ -44,20 +38,16 @@ internal class ReaderChromeController(private val scope: CoroutineScope) {
 
     fun openToc() = openSheet(_tocOpen, pinChrome = false)
 
-    fun openHighlights() = openSheet(_highlightsOpen, pinChrome = false)
-    fun closeHighlights() = closeSheet(_highlightsOpen, clearHighlightFocus = true)
-
-    /** Opens a sheet and holds chrome; TOC/highlights only cancel auto-hide. */
+    /** Opens a sheet and holds chrome; TOC only cancels auto-hide. */
     private fun openSheet(sheet: MutableStateFlow<Boolean>, pinChrome: Boolean) {
         sheet.value = true
         if (pinChrome) _chromeVisible.value = true
         chromeJob?.cancel()
     }
 
-    /** Closes a sheet and resumes auto-hide; highlight sheets also clear focus. */
-    private fun closeSheet(sheet: MutableStateFlow<Boolean>, clearHighlightFocus: Boolean = false) {
+    /** Closes a sheet and resumes auto-hide. */
+    private fun closeSheet(sheet: MutableStateFlow<Boolean>) {
         sheet.value = false
-        if (clearHighlightFocus) _focusedHighlightId.value = null
         scheduleHide()
     }
 
@@ -72,19 +62,6 @@ internal class ReaderChromeController(private val scope: CoroutineScope) {
     fun hideForPageTurn() {
         _chromeVisible.value = false
         chromeJob?.cancel()
-    }
-
-    /** Tapping a highlight decoration selects it and raises the sheet. */
-    fun showHighlightsForDecoration(decorationId: String) {
-        _focusedHighlightId.value = decorationId
-        _highlightsOpen.value = true
-        _chromeVisible.value = false
-        chromeJob?.cancel()
-    }
-
-    /** Clears focus when its highlight is deleted out from under the sheet. */
-    fun clearFocusIf(id: String) {
-        if (_focusedHighlightId.value == id) _focusedHighlightId.value = null
     }
 
     fun scheduleHide() {

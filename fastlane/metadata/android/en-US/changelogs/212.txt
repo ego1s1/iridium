@@ -1,0 +1,6 @@
+- Simplified the reader top bar and removed highlights
+- Tighter haptics when selecting text
+- Reading stats tab replacing the history timeline
+- Cleaner onboarding, Settings About card, and Material 3 Expressive UI
+- Smoother book open/exit transitions and background memory trimming
+- Single post-launch folder check replacing pull-to-refresh

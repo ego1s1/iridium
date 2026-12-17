@@ -2,9 +2,7 @@ package com.iridium.feature.reader.impl
 
 import androidx.compose.runtime.Immutable
 import com.iridium.core.model.Book
-import com.iridium.core.model.Highlight
 import com.iridium.core.model.CustomReaderTheme
-import com.iridium.core.model.HighlightColor
 import com.iridium.core.model.ReaderFontFamily
 import com.iridium.core.model.TocEntry
 import kotlinx.collections.immutable.ImmutableList
@@ -16,16 +14,12 @@ sealed interface ReaderUiState {
     data class Ready(
         val book: Book,
         val toc: ImmutableList<TocEntry>,
-        val highlights: ImmutableList<Highlight>,
         val prefs: com.iridium.core.model.ReaderPreferences,
         val chromeVisible: Boolean,
         val settingsOpen: Boolean,
         val tocOpen: Boolean,
-        val highlightsOpen: Boolean,
         /** 0f..1f progression for the slider/counter. */
         val progression: Float,
-        /** Highlight id tapped in content (shown in the highlights sheet). */
-        val focusedHighlightId: String? = null,
         /** 0-based rendered page index for the scrubber; 0 when unknown. */
         val positionIndex: Int = 0,
         /** Rendered page total for the scrubber; 0 when unknown. */
@@ -60,9 +54,6 @@ sealed interface ReaderAction {
     data object CloseThemeSheet : ReaderAction
     data object OpenToc : ReaderAction
     data object CloseToc : ReaderAction
-    data object OpenHighlights : ReaderAction
-    data object CloseHighlights : ReaderAction
-    data object ExportAnnotations : ReaderAction
 
     /** Selects a user palette (null clears back to the preset). */
     data class SetCustomTheme(val id: String?) : ReaderAction, PrefsChange
@@ -83,10 +74,6 @@ sealed interface ReaderAction {
     data class GoTocEntry(val entry: TocEntry) : ReaderAction
     data class GoForward(val animated: Boolean = true) : ReaderAction
     data class GoBackward(val animated: Boolean = true) : ReaderAction
-
-    /** Creates a highlight from the current WebView selection. */
-    data class AddHighlight(val color: HighlightColor, val note: String?) : ReaderAction
-    data class DeleteHighlight(val id: String) : ReaderAction
 
     // Reader preference edits (persisted + submitted to the navigator).
     // Each also implements PrefsChange so onAction routes them with one
@@ -123,9 +110,7 @@ sealed interface ReaderAction {
 /** One-shot UI messages. */
 sealed interface ReaderMessage {
     data class OpenUrl(val url: String) : ReaderMessage
-    data class ShareExport(val markdown: String, val html: String, val filename: String) : ReaderMessage
     data object ContentUnavailable : ReaderMessage
     data object SelectTextFirst : ReaderMessage
-    data object HighlightSaved : ReaderMessage
     data object Pop : ReaderMessage
 }

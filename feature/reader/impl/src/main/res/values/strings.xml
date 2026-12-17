@@ -1,15 +1,5 @@
 <resources>
     <string name="reader_toc_title">Contents</string>
-    <plurals name="reader_highlights_title">
-        <item quantity="one">Highlight (%1$d)</item>
-        <item quantity="other">Highlights (%1$d)</item>
-    </plurals>
-    <string name="reader_highlights_empty">Long-press text, then use “Highlight selection” in the menu to save one here.</string>
-    <string name="reader_highlights_export">Export</string>
-    <string name="reader_highlight_delete">Delete highlight</string>
-    <string name="reader_add_highlight_title">Highlight</string>
-    <string name="reader_add_highlight_note_hint">Tap to add a note</string>
-    <string name="reader_add_highlight_save">Save</string>
     <string name="reader_dialog_cancel">Cancel</string>
     <string name="reader_settings_brightness_system">Match system brightness</string>
     <string name="reader_selection_dictionary">Dictionary</string>
@@ -63,16 +53,12 @@
     <string name="reader_open_failed_body_corrupt">This file looks corrupt or incomplete.</string>
     <string name="reader_open_failed_back">Back to library</string>
     <string name="reader_action_back">Back</string>
-    <string name="reader_action_highlights">Highlights</string>
     <string name="reader_action_settings">Reading settings</string>
-    <string name="reader_action_more">More</string>
-    <string name="reader_action_highlight_selection">Highlight selection</string>
     <string name="reader_content_unavailable">Couldn\'t load part of this book</string>
     <string name="reader_unavailable">Reader unavailable</string>
     <string name="reader_dictionary_copy">Copy</string>
     <string name="reader_dictionary_close">Close</string>
     <string name="reader_select_text_first">Long-press text to select it first</string>
-    <string name="reader_highlight_saved">Highlight saved</string>
     <string name="reader_share_failed">Couldn\'t share from here</string>
     <string name="reader_link_blocked">This link type isn\'t supported</string>
 </resources>

@@ -16,8 +16,6 @@ import com.iridium.core.datastore.ApplicationScope
 import com.iridium.core.datastore.IridiumPreferencesDataSource
 import com.iridium.core.model.Book
 import com.iridium.core.model.Bookmark
-import com.iridium.core.model.Highlight
-import com.iridium.core.model.HighlightColor
 import com.iridium.core.model.ReaderPreferences
 import com.iridium.core.model.TocEntry
 import com.iridium.core.model.resolvedColors
@@ -128,15 +126,12 @@ class ReaderViewModel @Inject constructor(
 
     private val book: Flow<Book?> = repository.observeBook(bookId)
     /**
-     * TOC and highlights arrive as immutable snapshots that only change when
+     * TOC arrives as an immutable snapshot that only changes when
      * the underlying rows do. The outer uiState combine re-evaluates on every
      * progression tick, so converting here (instead of inside the combine
-     * lambda) keeps those ticks from re-copying both lists each time.
+     * lambda) keeps those ticks from re-copying the list each time.
      */
     private val toc: Flow<ImmutableList<TocEntry>> = repository.observeToc(bookId)
-        .map { it.toImmutableList() }
-        .distinctUntilChanged()
-    private val highlights: Flow<ImmutableList<Highlight>> = repository.observeHighlights(bookId)
         .map { it.toImmutableList() }
         .distinctUntilChanged()
 
@@ -147,11 +142,10 @@ class ReaderViewModel @Inject constructor(
         .distinctUntilChanged { a, b -> kotlin.math.abs(a - b) < 0.0005f }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0f)
 
-    /** Publication content: book + navigation + annotations + prefs. */
+    /** Publication content: book + navigation + prefs. */
     private data class ReaderContent(
         val book: Book?,
         val toc: ImmutableList<TocEntry>,
-        val highlights: ImmutableList<Highlight>,
         val prefs: ReaderPreferences,
     )
 
@@ -160,7 +154,6 @@ class ReaderViewModel @Inject constructor(
         val chromeVisible: Boolean,
         val settingsOpen: Boolean,
         val tocOpen: Boolean,
-        val highlightsOpen: Boolean,
         val themeSheetOpen: Boolean,
     )
 
@@ -177,7 +170,6 @@ class ReaderViewModel @Inject constructor(
 
     /** Navigation/session bundle. */
     private data class ReaderNavBundle(
-        val focusedHighlightId: String?,
         val attach: AttachState,
         val openFailed: Boolean,
         val progression: Float,
@@ -185,15 +177,15 @@ class ReaderViewModel @Inject constructor(
     )
 
     private val content: Flow<ReaderContent> =
-        combine(book, toc, highlights, preferences.readerPreferences, ::ReaderContent)
+        combine(book, toc, preferences.readerPreferences, ::ReaderContent)
     private val chromeBundle: Flow<ReaderChromeBundle> =
         combine(
             chrome.chromeVisible, chrome.settingsOpen, chrome.tocOpen,
-            chrome.highlightsOpen, chrome.themeSheetOpen, ::ReaderChromeBundle,
+            chrome.themeSheetOpen, ::ReaderChromeBundle,
         )
     private val navBundle: Flow<ReaderNavBundle> =
         combine(
-            chrome.focusedHighlightId, attachState, openFailed, progression,
+            attachState, openFailed, progression,
             openFileMissing, ::ReaderNavBundle,
         )
 
@@ -215,12 +207,10 @@ class ReaderViewModel @Inject constructor(
                 ReaderUiState.Ready(
                     book = c.book,
                     toc = c.toc,
-                    highlights = c.highlights,
                     prefs = c.prefs,
                     chromeVisible = ch.chromeVisible,
                     settingsOpen = ch.settingsOpen,
                     tocOpen = ch.tocOpen,
-                    highlightsOpen = ch.highlightsOpen,
                     // Before the navigator attaches there is no live locator:
                     // show the saved progress. After attach, the debounced
                     // locator value is truth (0f is a real "start of book",
@@ -229,7 +219,6 @@ class ReaderViewModel @Inject constructor(
                     positionIndex = positionIndex,
                     positionCount = positionCount,
                     chapterTitle = positions.chapterTitle(c.toc),
-                    focusedHighlightId = n.focusedHighlightId,
                     navigatorAttached = n.attach.attached,
                     contentReady = n.attach.pageLoaded,
                     themeSheetOpen = ch.themeSheetOpen,
@@ -245,17 +234,8 @@ class ReaderViewModel @Inject constructor(
         emit(ReaderUiState.OpenFailed(fileMissing = false))
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ReaderUiState.Loading)
 
-    private val annotations = ReaderAnnotationsController(
-        scope = viewModelScope,
-        repository = repository,
-        bookId = bookId,
-        store = store,
-        chrome = chrome,
-        clock = clock,
-        uiState = uiState,
-        sendMessage = { messageChannel.send(it) },
-        highlights = highlights,
-    )
+    private val _selectionHaptics = MutableSharedFlow<Boolean>(extraBufferCapacity = 8)
+    val selectionHaptics: SharedFlow<Boolean> = _selectionHaptics.asSharedFlow()
 
     init {
         viewModelScope.launch { openPublication() }
@@ -306,8 +286,6 @@ class ReaderViewModel @Inject constructor(
             ReaderAction.CloseThemeSheet -> chrome.closeThemeSheet()
             ReaderAction.OpenToc -> chrome.openToc()
             ReaderAction.CloseToc -> chrome.closeToc()
-            ReaderAction.OpenHighlights -> chrome.openHighlights()
-            ReaderAction.CloseHighlights -> chrome.closeHighlights()
             ReaderAction.DismissDictionary -> dictionary.dismiss()
             ReaderAction.LookupSelection -> store.selectedText.value?.let { dictionary.lookup(it) }
             ReaderAction.WebSearchSelection -> {
@@ -319,7 +297,6 @@ class ReaderViewModel @Inject constructor(
                 }
             }
             ReaderAction.DismissImage -> store.dismissImage()
-            ReaderAction.ExportAnnotations -> annotations.export(viewModelScope)
             is ReaderAction.SeekTo -> {
                 positions.seekTo(action.progression)
                 chrome.scheduleHide()
@@ -332,8 +309,6 @@ class ReaderViewModel @Inject constructor(
             is ReaderAction.GoTocEntry -> goTocEntry(action.entry)
             is ReaderAction.GoForward -> requestTurn(1)
             is ReaderAction.GoBackward -> requestTurn(-1)
-            is ReaderAction.AddHighlight -> annotations.addHighlight(action.color, action.note, viewModelScope)
-            is ReaderAction.DeleteHighlight -> annotations.deleteHighlight(action.id, viewModelScope)
             is ReaderAction.PreviewExtraDim -> {
                 // Slider drag: restyle only, no write, no repagination.
                 prefsApplier.preview {
@@ -569,13 +544,11 @@ class ReaderViewModel @Inject constructor(
                 // controller only re-submits if they changed while the page
                 // was loading. A redundant submit repaginates at first paint.
                 viewModelScope.launch { prefsApplier.onAttached() }
-                annotations.refreshDecorations(highlights.first())
                 // Image-showcase bridge: wire taps in the freshly loaded document.
                 safeCatching { store.navigator?.evaluateJavascript(ReaderImageBridge.imageTapScript()) }
             }
-            is ReaderSessionEvent.DecorationTapped -> {
-                chrome.showHighlightsForDecoration(event.decorationId)
-            }
+            ReaderSessionEvent.SelectionStarted -> _selectionHaptics.tryEmit(true)
+            ReaderSessionEvent.SelectionAdjusted -> _selectionHaptics.tryEmit(false)
             is ReaderSessionEvent.ExternalLink ->
                 messageChannel.send(ReaderMessage.OpenUrl(event.url))
             ReaderSessionEvent.ResourceFailed ->
@@ -663,7 +636,7 @@ class ReaderViewModel @Inject constructor(
         return state.prefs.volumeKeys &&
             !state.chromeVisible &&
             !state.settingsOpen && !state.themeSheetOpen &&
-            !state.tocOpen && !state.highlightsOpen
+            !state.tocOpen
     }
 
     /**
@@ -805,6 +778,3 @@ class ReaderViewModel @Inject constructor(
 /** Web search for [query]; DuckDuckGo needs no key and no account. */
 internal fun webSearchUrl(query: String): String =
     "https://duckduckgo.com/?q=" + java.net.URLEncoder.encode(query.trim(), "UTF-8")
-
-/** Canonical tint for [color]: the single source of truth also used by exports. */
-internal fun highlightTint(color: com.iridium.core.model.HighlightColor): Int = color.argb

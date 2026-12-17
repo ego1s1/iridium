@@ -116,8 +116,7 @@ private fun IridiumHaptic.playWith(presets: PresetsWrapper) {
         IridiumHaptic.PrimaryAction -> presets.systemImpactMedium()
         IridiumHaptic.Reject -> presets.systemNotificationError()
         IridiumHaptic.LongPress -> presets.systemLongPress()
-        // Native text-selection cue: short, textured and crisp, which reads as
-        // "buzzy" on a good actuator without being a long alarm-like vibration.
-        IridiumHaptic.TextSelect -> presets.systemTextHandleMove()
+        // Tight mechanical snap when text selection engages.
+        IridiumHaptic.TextSelect -> presets.systemImpactRigid()
     }
 }
