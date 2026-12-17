@@ -4,22 +4,13 @@ License: Apache-2.0
 AuthorName: Iridium
 SourceCode: https://github.com/ego1s1/iridium
 IssueTracker: https://github.com/ego1s1/iridium/issues
-Changelog: https://github.com/ego1s1/iridium/blob/main/docs/CHANGELOG.md
+Changelog: https://github.com/ego1s1/iridium/blob/HEAD/docs/CHANGELOG.md
 Donate: https://github.com/sponsors/ego1s1
 
 AutoName: Iridium
 
 RepoType: git
 Repo: https://github.com/ego1s1/iridium.git
-
-# The `foss` build variant exists for this listing: it carries no Google Play
-# Services, so Drive sync and Google sign-in are compiled out. The Play build
-# lives in the same repository under the `play` variant and is not what
-# F-Droid builds.
-#
-# `-PappVersionCode`/`-PappVersionName` are passed explicitly because the
-# default version is derived from the git commit count, which is not stable in
-# a shallow clone.
 
 Builds:
   - versionName: 0.1.7
@@ -31,9 +22,6 @@ Builds:
       - -PappVersionCode=212
       - -PappVersionName=0.1.7
     ndk: 27.2.12479018
-    Binaries: https://github.com/ego1s1/iridium/releases/download/v%v/iridium-v%v-foss.apk
-    # No signing config is declared in the app module; F-Droid signs the
-    # unsigned release APK with its own key (or verifies the reproducible binary).
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
