@@ -2,67 +2,79 @@
 
 # Iridium
 
-### An EPUB reader that stays out of the way
+### An EPUB reader that reads your files in place
 
-Fast, native EPUB reading on your phone or tablet. No account, no ads, no tracking.
+EPUB reading for Android phones and tablets, built with Kotlin and Jetpack Compose. It needs no account. Your books and reading data stay on your device.
 
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 
 </div>
 
-> **Status:** 0.1.0 alpha — the core reader, library and search are in place; expect rough edges.
+The app is at version 0.1.0 alpha. The core reader, library, and search work.
+
+## Screenshots
+
+<p align="center">
+  <img src="showcase/aso/out/feature-graphic/01.png" width="720" alt="Your EPUBs, organized in place">
+</p>
+
+<p align="center">
+  <img src="showcase/aso/out/play-phone/01.png" width="235" alt="Iridium library with book covers">
+  <img src="showcase/aso/out/play-phone/02.png" width="235" alt="Reader page in sepia with large serif text">
+  <img src="showcase/aso/out/play-phone/03.png" width="235" alt="Reading theme picker listing light, sepia, grey, dark and pitch black">
+  <img src="showcase/aso/out/play-phone/04.png" width="235" alt="Reader top bar with contents, theme and settings buttons">
+  <img src="showcase/aso/out/play-phone/05.png" width="235" alt="Full-text search results showing the sentence around each match">
+  <img src="showcase/aso/out/play-phone/06.png" width="235" alt="Library sort, filter and display options">
+</p>
 
 ## Download
 
-Grab the latest APK from [GitHub Releases](https://github.com/ego1s1/iridium/releases) (Android 7.0+). Alpha tags are published as prereleases.
+Grab the latest APK from [GitHub Releases](https://github.com/ego1s1/iridium/releases). It requires Android 7.0 or newer. Alpha tags are prereleases.
 
 [<img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="80">](obtainium://app/%7B%22id%22%3A%20%22com.iridium.reader%22%2C%20%22url%22%3A%20%22https%3A%2F%2Fgithub.com%2Fego1s1%2Firidium%22%2C%20%22author%22%3A%20%22ego1s1%22%2C%20%22name%22%3A%20%22Iridium%22%7D)
 
 ## Why Iridium
 
-* **Truly native UI.** Jetpack Compose with Material 3 Expressive: dynamic wallpaper color, AMOLED black, spring physics motion, a floating navigation pill, and layouts that adapt from phones to tablets.
-* **A reader built for long sessions.** Paged and scrolled flow, tap zones, volume-key paging, a progress slider, per-book themes (light, sepia, grey, dark, pure black), text size and alignment, and an immersive chrome that hides itself.
-* **Highlight and take notes.** Select text to highlight it in one of six colors, attach a note, jump back to it later, and delete what you do not need.
-* **Search inside your books.** Iridium indexes chapter text on device and searches the prose, not just titles — results show the sentence around each match and open straight to that chapter.
-* **A library that runs itself.** Point Iridium at a folder and your shelf fills in with covers, search, sorts, filters, and a continue-reading shelf. Your files stay exactly where they are — nothing is ever moved or duplicated.
-* **Your reading stays yours.** Progress, highlights, bookmarks and preferences live on your device and work fully offline. No accounts, no sync, no telemetry.
+* **Interface.** The app uses Jetpack Compose and Material 3 Expressive. It takes colors from your wallpaper and offers an AMOLED black option. Navigation uses a floating pill. Layouts adapt to phones and tablets.
+* **Reader controls.** The reader uses paged flow, tap zones, volume-key paging, and a progress slider. Themes are light, sepia, grey, dark, and pitch black, set per book. You can adjust text size and alignment. The chrome hides automatically after five seconds.
+* **Highlights and notes.** You select text and highlight it in one of six colors. You can attach a note and open it later. You can delete highlights you no longer need.
+* **Full-text search.** Iridium indexes chapter text on your device. Search finds matches in titles and in chapter text. Each result shows the sentence around the match. Tap a result to open that chapter.
+* **Library.** Point Iridium at a folder. Iridium adds covers and indexing for search, sort, and filter. It also adds a continue-reading shelf. It reads your files in place and never copies them.
+* **Offline by default.** Progress, highlights, bookmarks, and preferences are stored on your device. Iridium works offline.
 
 ## Storage model
 
-Iridium links the folders you choose through Android's Storage Access Framework and reads EPUBs **in place**. The app never copies your books:
+Iridium links folders you choose through Android Storage Access Framework and reads EPUB files in place. It never copies a book. It stores only the following on your device:
 
-* Metadata, covers and the table of contents are indexed on demand, in bounded passes, so a large book costs the same memory as a small one.
-* Only cover thumbnails and your reading state (progress, highlights, notes, bookmarks) are stored on device.
-* Removing a book unlinks it — the original file is left untouched.
+* Iridium indexes metadata, covers, and the table of contents in bounded passes, on demand. A large book uses the same memory as a small one.
+* It stores cover thumbnails and reading state on your device. Reading state includes progress, highlights, notes, and bookmarks.
+* Removing a book unlinks it. The original file stays where it was.
 
 ## Build it yourself
 
-Requires JDK 17 and the Android SDK (with NDK 27.2 and CMake 3.22 for the native EPUB core):
+Building requires JDK 17 and the Android SDK. The native EPUB core also requires NDK 27.2 and CMake 3.22:
 
 ```bash
-./gradlew :app:assemblePlayDebug     # debug APK, Play channel (Drive sync)
-./gradlew :app:assembleFossDebug     # debug APK, F-Droid channel (no proprietary libs)
+./gradlew :app:assemblePlayDebug     # debug APK, Play channel
+./gradlew :app:assembleFossDebug     # debug APK, F-Droid channel
 ./gradlew test                       # unit tests (both channels)
 ./gradlew detekt                     # static analysis
 ./gradlew :app:lintPlayDebug         # Android lint, or :app:lintFossDebug
-
-# full gate
-./gradlew :app:assemblePlayDebug :app:lintPlayDebug test detekt
 ```
 
-The two channels come from a `store` product flavor. `foss` resolves no Google
-Play Services, `com.google.api.*` or `google-http-client` artifacts at all, so
-Drive sync is compiled out and its settings rows are hidden; everything else is
-identical.
+Both channels use the `store` product flavor. The `foss` channel includes no
+Google Play Services, `com.google.api.*`, or `google-http-client` artifacts.
+Drive sync and its settings rows are excluded from `foss` builds. Everything
+else is identical.
 
-Releases are cut by tag; CI builds, signs and publishes them:
+CI builds, signs, and publishes releases from tags:
 
 ```bash
 ./scripts/new-release.sh 0.1.0   # verify, tag and push; CI publishes the release
 ```
 
-The native core is optional: JVM unit tests compile a host build of the same C++
-and skip themselves when no C++ toolchain is present, and the app always keeps a
+The native core is optional. JVM unit tests build a host version of the same
+C++ code. The tests skip when no C++ toolchain is present. The app includes a
 pure-Kotlin EPUB engine as a fallback.
 
 ## Project layout
@@ -70,24 +82,24 @@ pure-Kotlin EPUB engine as a fallback.
 ```
 app/                 app shell: navigation, theming, main tabs
 core/                model, database (Room), datastore, designsystem, data
-epub-core/           EPUB parsing API + models (seekable source abstraction)
-epub-engine/         high-performance JVM EPUB engine (central-directory ZIP + SAX)
+epub-core/           EPUB parsing API and models, a seekable source abstraction
+epub-engine/         high-performance JVM EPUB engine, central-directory ZIP and SAX
 epub-native/         native C++ EPUB core (NDK) with a JVM fallback
 feature/             onboarding, library, history, detail, reader, settings
 ```
 
 ## Contributing
 
-Pull requests are welcome. For major changes, please open an issue first to discuss what you would like to change.
+Pull requests are welcome. Open an issue first for major changes.
 
 ## Disclaimer
 
-Iridium hosts zero content — it only reads EPUB files you already own.
+Iridium hosts no content. It only reads EPUB files you already own.
 
 ## Credits
 
-Built with Kotlin, Jetpack Compose and the [Readium Kotlin toolkit](https://github.com/readium/kotlin-toolkit) for rendering. Thanks to the Coil, Room and AndroidX projects.
+The app uses Kotlin, Jetpack Compose, and the [Readium Kotlin toolkit](https://github.com/readium/kotlin-toolkit) for rendering. It also uses Coil, Room, and AndroidX.
 
 ## License
 
-Apache 2.0 — see [LICENSE](LICENSE).
+Apache 2.0. See [LICENSE](LICENSE).

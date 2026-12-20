@@ -71,6 +71,7 @@ internal object ReaderChromeTestTags {
     const val ScrubTooltip = "chromeScrubTooltip"
     const val ScrubSlider = "chromeScrubSlider"
     const val TapZoneInvertSwitch = "tapZoneInvertSwitch"
+    const val RtlSwitch = "readerRtlSwitch"
     const val ChapterPill = "chromeChapterPill"
     const val PageLoading = "readerPageLoading"
     const val PageReady = "readerPageReady"
@@ -150,8 +151,10 @@ internal fun chromeZoneForTap(
     fractionX: Float,
     fractionY: Float,
     invertTaps: Boolean = false,
+    rtl: Boolean = false,
 ): ChromeTapZone {
-    val x = if (invertTaps) {
+    val flipped = rtl xor invertTaps
+    val x = if (flipped) {
         1f - fractionX.coerceIn(0f, 1f)
     } else {
         fractionX.coerceIn(0f, 1f)

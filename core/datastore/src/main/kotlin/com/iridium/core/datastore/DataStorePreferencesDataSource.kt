@@ -70,6 +70,7 @@ internal class DataStorePreferencesDataSource @Inject constructor(
             invertTaps = this[TAP_INVERT] ?: this[TAP_ZONE_INVERT].let { legacy ->
                 legacy == LEGACY_INVERT_HORIZONTAL || legacy == LEGACY_INVERT_BOTH
             },
+            rtl = this[READER_RTL] ?: false,
             nightLight = this[NIGHT_LIGHT] ?: false,
             nightLightIntensity = this[NIGHT_LIGHT_INTENSITY] ?: 0.25f,
             extraDim = this[EXTRA_DIM] ?: false,
@@ -97,6 +98,7 @@ internal class DataStorePreferencesDataSource @Inject constructor(
             prefs[VOLUME_KEYS] = updated.volumeKeys
             prefs[VOLUME_KEYS_INVERTED] = updated.volumeKeysInverted
             prefs[TAP_INVERT] = updated.invertTaps
+            prefs[READER_RTL] = updated.rtl
             prefs.remove(TAP_ZONE_MODE)
             prefs.remove(TAP_ZONE_INVERT)
             prefs[NIGHT_LIGHT] = updated.nightLight
@@ -256,6 +258,7 @@ internal class DataStorePreferencesDataSource @Inject constructor(
         // Legacy tap-zone keys (pre single-switch): read once for migration.
         val TAP_ZONE_MODE = stringPreferencesKey("tap_zone_mode")
         val TAP_ZONE_INVERT = stringPreferencesKey("tap_zone_invert")
+        val READER_RTL = booleanPreferencesKey("reader_rtl")
         val NIGHT_LIGHT = booleanPreferencesKey("night_light")
 
         /** Legacy four-way invert values that mirrored the horizontal axis. */

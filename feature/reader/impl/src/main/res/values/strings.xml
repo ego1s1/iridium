@@ -27,6 +27,8 @@
     <string name="reader_settings_keep_screen_on">Keep screen on</string>
     <string name="reader_settings_volume_keys">Volume keys turn pages</string>
     <string name="reader_settings_volume_invert">Invert volume keys</string>
+    <string name="reader_settings_rtl">Right-to-left pages</string>
+    <string name="reader_settings_rtl_body">Pages advance from right to left</string>
     <string name="reader_settings_invert_taps">Invert tap zones</string>
     <string name="reader_settings_invert_taps_body">Left taps go forward, right taps go back</string>
     <string name="reader_theme_sheet_title">Reading theme</string>

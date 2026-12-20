@@ -16,7 +16,7 @@ import kotlinx.coroutines.launch
 internal class ReaderChromeController(private val scope: CoroutineScope) {
 
     // Exposed read-only: only this controller may change chrome state.
-    private val _chromeVisible = MutableStateFlow(true)
+    private val _chromeVisible = MutableStateFlow(false)
     val chromeVisible: StateFlow<Boolean> = _chromeVisible.asStateFlow()
     private val _settingsOpen = MutableStateFlow(false)
     val settingsOpen: StateFlow<Boolean> = _settingsOpen.asStateFlow()

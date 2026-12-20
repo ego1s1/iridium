@@ -90,9 +90,22 @@ class ReadiumOpener @Inject constructor(
 
     private suspend fun retrieveAsset(sourcePath: String): Retrieved {
         if (isLinkedSourcePath(sourcePath)) {
-            val url = Uri.parse(sourcePath).toAbsoluteUrl() ?: return Retrieved.Gone
-            // A revoked SAF grant throws out of retrieve(): map to ParseFailed
-            // at the call site instead of crashing the open coroutine.
+            val uri = Uri.parse(sourcePath)
+            val url = uri.toAbsoluteUrl() ?: return Retrieved.Gone
+            // Test read access directly: a revoked SAF grant or missing document
+            // must surface as FileMissing (re-link prompt), never ParseFailed (corrupt).
+            val readable = try {
+                context.contentResolver.openFileDescriptor(uri, "r")?.use { true } ?: false
+            } catch (_: SecurityException) {
+                return Retrieved.Gone
+            } catch (_: java.io.FileNotFoundException) {
+                return Retrieved.Gone
+            } catch (_: IllegalArgumentException) {
+                return Retrieved.Gone
+            } catch (_: Exception) {
+                true
+            }
+            if (!readable) return Retrieved.Gone
             val result = safeCatching { assetRetriever.retrieve(url) }.getOrNull()
             return when (result) {
                 is Try.Success<*, *> -> {

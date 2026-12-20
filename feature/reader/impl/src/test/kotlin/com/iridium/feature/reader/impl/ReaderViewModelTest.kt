@@ -14,6 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -40,6 +41,7 @@ class ReaderViewModelTest {
     val dispatcherRule = TestDispatcherRule()
 
     private val repository = TestBooksRepository()
+    private val clock = FakeClock()
     private lateinit var preferences: TestPreferencesDataSource
     private lateinit var store: ReaderSessionStore
     private lateinit var viewModel: ReaderViewModel
@@ -52,7 +54,7 @@ class ReaderViewModelTest {
         store = ReaderSessionStore()
         viewModel = ReaderViewModel(
             savedStateHandle = SavedStateHandle(mapOf("bookId" to "book-1")),
-            clock = FakeClock(),
+            clock = clock,
             keyInterceptor = ReaderKeyInterceptor(),
             repository = repository,
             preferences = preferences,
@@ -168,4 +170,77 @@ class ReaderViewModelTest {
         viewModel.onAction(ReaderAction.SetNightLightIntensity(-99f))
         assertEquals(0f, preferences.readerPreferences.first().nightLightIntensity, 0.0001f)
     }
+
+    @Test
+    fun `rtl pref persists through action`() = runTest {
+        viewModel.onAction(ReaderAction.SetRtl(true))
+        assertTrue(preferences.readerPreferences.first().rtl)
+        viewModel.onAction(ReaderAction.SetRtl(false))
+        assertFalse(preferences.readerPreferences.first().rtl)
+    }
+
+    @Test
+    fun `turn requests at boundaries emit zero page turns in ltr and rtl`() = runTest {
+        val emitted = mutableListOf<Int>()
+        val collectJob = kotlinx.coroutines.CoroutineScope(Dispatchers.Unconfined).launch {
+            viewModel.pageTurns.collect { emitted.add(it) }
+        }
+        try {
+            val trackerField = ReaderViewModel::class.java.getDeclaredField("positions")
+            trackerField.isAccessible = true
+            val tracker = trackerField.get(viewModel) as ReaderPositionTracker
+            tracker.replaceAll(
+                listOf(
+                    testLocator("ch1.xhtml", 0.0, 1),
+                    testLocator("ch1.xhtml", 0.5, 2),
+                    testLocator("ch1.xhtml", 1.0, 3),
+                ),
+            )
+
+            for (rtl in listOf(false, true)) {
+                for (invertTaps in listOf(false, true)) {
+                    viewModel.onAction(ReaderAction.SetRtl(rtl))
+                    viewModel.onAction(ReaderAction.SetInvertTaps(invertTaps))
+                    dispatcherRule.runCurrent()
+
+                    // Page 0: backward must not emit.
+                    clock.advanceUptimeBy(1_000L)
+                    store.onLocator(testLocator("ch1.xhtml", 0.0, 1))
+                    emitted.clear()
+                    viewModel.onAction(ReaderAction.GoBackward())
+                    dispatcherRule.runCurrent()
+                    assertTrue("rtl=$rtl invert=$invertTaps page=0 backward", emitted.isEmpty())
+
+                    // Page 1 (middle): forward emits +1.
+                    clock.advanceUptimeBy(1_000L)
+                    store.onLocator(testLocator("ch1.xhtml", 0.5, 2))
+                    emitted.clear()
+                    viewModel.onAction(ReaderAction.GoForward())
+                    dispatcherRule.runCurrent()
+                    assertEquals(listOf(1), emitted)
+
+                    // Last page: forward must not emit.
+                    clock.advanceUptimeBy(1_000L)
+                    store.onLocator(testLocator("ch1.xhtml", 1.0, 3))
+                    emitted.clear()
+                    viewModel.onAction(ReaderAction.GoForward())
+                    dispatcherRule.runCurrent()
+                    assertTrue("rtl=$rtl invert=$invertTaps page=last forward", emitted.isEmpty())
+                }
+            }
+        } finally {
+            collectJob.cancel()
+        }
+    }
+
+    private fun testLocator(href: String, progression: Double, position: Int): org.readium.r2.shared.publication.Locator =
+        org.readium.r2.shared.publication.Locator(
+            href = org.readium.r2.shared.util.Url(href)!!,
+            mediaType = org.readium.r2.shared.util.mediatype.MediaType.XHTML,
+            locations = org.readium.r2.shared.publication.Locator.Locations(
+                progression = progression,
+                position = position,
+                totalProgression = progression,
+            ),
+        )
 }

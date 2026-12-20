@@ -291,7 +291,8 @@ internal fun ReaderScreen(
         // displaced), so it slides the incoming page alone: still reads as a
         // turn, and can never tear or stack.
         if (slideShift.isRunning) outgoingPage = null
-        slideDir = if (turnPulse.direction >= 0) 1f else -1f
+        val axis = if (state.prefs.rtl) -1f else 1f
+        slideDir = if (turnPulse.direction >= 0) axis else -axis
         try {
             slideShift.snapTo(slideDir * screenWidthPx)
             slideShift.animateTo(
@@ -430,6 +431,10 @@ internal fun ReaderScreen(
                 ReaderTopBar(
                     title = state.book.title,
                     author = state.book.author,
+                    // Page colors, so the strip behind the status bar matches
+                    // the picked theme with the chrome shown or hidden.
+                    containerColor = pageBg,
+                    contentColor = Color(resolvedColors.second),
                     onBackClick = onBackClick,
                     onAction = onAction,
                     // Full-bleed to the top: the bar's surface paints behind

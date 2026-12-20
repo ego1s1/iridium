@@ -57,4 +57,29 @@ class ChromeTapZoneTest {
         assertEquals(ChromeTapZone.MENU, chromeZoneForTap(0.1f, -0.5f))
         assertEquals(ChromeTapZone.MENU, chromeZoneForTap(0.1f, -0.5f, invertTaps = true))
     }
+
+    @Test
+    fun `rtl and invertTaps matrix resolves outer thirds independently`() {
+        // LTR normal
+        assertEquals(ChromeTapZone.PREV, chromeZoneForTap(0.1f, 0.5f, invertTaps = false, rtl = false))
+        assertEquals(ChromeTapZone.NEXT, chromeZoneForTap(0.9f, 0.5f, invertTaps = false, rtl = false))
+        // LTR inverted
+        assertEquals(ChromeTapZone.NEXT, chromeZoneForTap(0.1f, 0.5f, invertTaps = true, rtl = false))
+        assertEquals(ChromeTapZone.PREV, chromeZoneForTap(0.9f, 0.5f, invertTaps = true, rtl = false))
+        // RTL normal
+        assertEquals(ChromeTapZone.NEXT, chromeZoneForTap(0.1f, 0.5f, invertTaps = false, rtl = true))
+        assertEquals(ChromeTapZone.PREV, chromeZoneForTap(0.9f, 0.5f, invertTaps = false, rtl = true))
+        // RTL inverted (cancels back to LTR tap sides)
+        assertEquals(ChromeTapZone.PREV, chromeZoneForTap(0.1f, 0.5f, invertTaps = true, rtl = true))
+        assertEquals(ChromeTapZone.NEXT, chromeZoneForTap(0.9f, 0.5f, invertTaps = true, rtl = true))
+    }
+
+    @Test
+    fun `rtl and invertTaps always keep center third as menu`() {
+        for (rtl in listOf(false, true)) {
+            for (invert in listOf(false, true)) {
+                assertEquals(ChromeTapZone.MENU, chromeZoneForTap(0.5f, 0.5f, invertTaps = invert, rtl = rtl))
+            }
+        }
+    }
 }

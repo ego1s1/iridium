@@ -359,6 +359,9 @@ class ReaderViewModel @Inject constructor(
             is ReaderAction.SetInvertTaps -> prefsApplier.updateReaderPrefs {
                 it.copy(invertTaps = action.inverted)
             }
+            is ReaderAction.SetRtl -> prefsApplier.updateReaderPrefs {
+                it.copy(rtl = action.rtl)
+            }
             is ReaderAction.SetNightLight -> prefsApplier.updateReaderPrefs {
                 it.copy(nightLight = action.enabled)
             }
@@ -581,7 +584,8 @@ class ReaderViewModel @Inject constructor(
             chromeZoneForTap(
                 fractionX,
                 fractionY,
-                prefsFlow.value.invertTaps,
+                invertTaps = prefsFlow.value.invertTaps,
+                rtl = prefsFlow.value.rtl,
             )
         ) {
             ChromeTapZone.PREV -> requestTurn(-1)
@@ -598,16 +602,15 @@ class ReaderViewModel @Inject constructor(
      * @return true when the turn was accepted.
      */
     private fun requestTurn(direction: Int): Boolean {
-        // Every tap keeps the chrome up, including taps the rate limit drops:
-        // it must hide only once the user stops turning.
+        if (positions.isAtTurnBoundary(direction, rtl = prefsFlow.value.rtl)) return false
+        // Every accepted tap keeps the chrome timer fresh.
         positions.markProgrammaticNav()
         chrome.scheduleHide()
 
         if (!turnLimiter.tryAcquire(clock.uptimeNow())) return false
+        val moved = positions.completeTurn(forward = direction > 0)
+        if (!moved && store.navigator != null) return false
         _pageTurns.tryEmit(direction)
-        viewModelScope.launch {
-            positions.completeTurn(forward = direction > 0)
-        }
         return true
     }
 

@@ -1,5 +1,10 @@
 package com.iridium.feature.reader.impl
 
+import android.graphics.Rect
+import android.view.View
+import android.view.ViewGroup
+import android.webkit.WebView
+import androidx.viewpager.widget.ViewPager
 import com.iridium.core.common.AppClock
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -139,6 +144,87 @@ internal class ReaderPositionTracker(
     }
 
     /**
+     * Synchronous boundary check for page turns (used before firing the slide
+     * pulse). First asks the live navigator's pager and visible WebView via
+     * `canScrollHorizontally(visualDir)` so it matches rendered pages exactly
+     * in both LTR and RTL. Falls back to fixed position indices,
+     * `totalProgression`, and first/last spine-item endpoints when the view
+     * hierarchy isn't attached (e.g. unit tests).
+     */
+    fun isAtTurnBoundary(direction: Int, rtl: Boolean = false): Boolean {
+        val navCanTurn = canNavigatorTurn(store.navigator?.view, direction, rtl)
+        if (navCanTurn != null) return !navCanTurn
+        return isAtLocatorBoundary(direction)
+    }
+
+    private fun isAtLocatorBoundary(direction: Int): Boolean {
+        val (index, count) = indexAndCount()
+        val atIndexEdge = count > 0 &&
+            ((direction < 0 && index <= 0) || (direction > 0 && index >= count - 1))
+        if (atIndexEdge) return true
+
+        val locator = store.latestLocator.value ?: return false
+        val totalProg = locator.locations.totalProgression?.takeIf { it.isFinite() }
+        val atTotalEdge = totalProg != null &&
+            ((direction < 0 && totalProg <= BOUNDARY_EPSILON) ||
+                (direction > 0 && totalProg >= 1.0 - BOUNDARY_EPSILON))
+        if (atTotalEdge) return true
+
+        val readingOrder = store.publication?.readingOrder
+        if (readingOrder.isNullOrEmpty()) return false
+        val currentHref = normalizeHref(locator.href.toString())
+        val chapProg = locator.locations.progression?.takeIf { it.isFinite() }
+        val atFirstSpine = direction < 0 &&
+            currentHref == normalizeHref(readingOrder.first().href.toString()) &&
+            (chapProg == null || chapProg <= BOUNDARY_EPSILON)
+        val atLastSpine = direction > 0 &&
+            currentHref == normalizeHref(readingOrder.last().href.toString()) &&
+            chapProg != null && chapProg >= 1.0 - BOUNDARY_EPSILON
+        return atFirstSpine || atLastSpine
+    }
+
+    private fun canNavigatorTurn(root: View?, direction: Int, rtl: Boolean): Boolean? {
+        if (root == null) return null
+        val visualDir = if (rtl) -direction else direction
+        val pager = findDescendant(root) { it is ViewPager } as? ViewPager ?: return null
+        if (pager.canScrollHorizontally(visualDir)) return true
+        val webView = findVisibleWebView(pager) ?: return null
+        return webView.canScrollHorizontally(visualDir)
+    }
+
+    private fun findDescendant(root: View, predicate: (View) -> Boolean): View? {
+        if (predicate(root)) return root
+        if (root !is ViewGroup) return null
+        for (i in 0 until root.childCount) {
+            val found = findDescendant(root.getChildAt(i), predicate)
+            if (found != null) return found
+        }
+        return null
+    }
+
+    private fun findVisibleWebView(root: View): WebView? {
+        val pagerRect = Rect()
+        if (!root.getGlobalVisibleRect(pagerRect) || pagerRect.isEmpty) return null
+        val centerX = pagerRect.centerX()
+        val centerY = pagerRect.centerY()
+        val childRect = Rect()
+        val queue = ArrayDeque<View>()
+        queue.add(root)
+        while (queue.isNotEmpty()) {
+            val current = queue.removeFirst()
+            if (current is WebView && current.isShown && current.getGlobalVisibleRect(childRect)) {
+                if (childRect.contains(centerX, centerY)) return current
+            }
+            if (current is ViewGroup) {
+                for (i in 0 until current.childCount) {
+                    queue.add(current.getChildAt(i))
+                }
+            }
+        }
+        return null
+    }
+
+    /**
      * Performs one page step. The slide itself is drawn by the UI (it needs a
      * snapshot of the outgoing page); this only advances the navigator.
      */
@@ -150,6 +236,7 @@ internal class ReaderPositionTracker(
 
     private companion object {
         const val PROGRESSION_EPSILON = 1e-6
+        const val BOUNDARY_EPSILON = 1e-3
 
         fun normalizeHref(href: String): String = href.substringBefore('#')
     }

@@ -79,4 +79,5 @@ sealed interface LibraryAction {
 sealed interface LibraryMessage {
     data class IndexFailed(val failed: Int) : LibraryMessage
     data object ScanFailed : LibraryMessage
+    data object DeleteFailed : LibraryMessage
 }

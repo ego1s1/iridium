@@ -62,6 +62,11 @@ class MainActivity : AppCompatActivity() {
 
     /** Imports a shared/opened EPUB, then opens it in the reader. */
     private fun handleDeepLink(intent: Intent?) {
+        // Ignore stale intents re-delivered from Recents or after an in-place
+        // app update kills the process and restores the original task intent.
+        if (intent == null || (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) {
+            return
+        }
         lifecycleScope.launch {
             // Resolve the handler only for an intent that is actually ours;
             // the check itself allocates nothing and touches no storage.
@@ -71,8 +76,11 @@ class MainActivity : AppCompatActivity() {
             // A redelivered intent (recreation, task restore) must never
             // import twice.
             if (key == lastHandledDeepLink) return@launch
-            val bookId = handler.handle(intent) ?: return@launch
             lastHandledDeepLink = key
+            // Clear the consumed deep link from the task intent immediately so
+            // a process kill / app update cannot re-import the same file.
+            setIntent(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER))
+            val bookId = handler.handle(intent) ?: return@launch
             deepLinkNavigator.openBook(bookId)
         }
     }

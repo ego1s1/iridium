@@ -101,6 +101,36 @@ class ReaderPositionTrackerTest {
         assertEquals(null, tracker.chapterTitle(listOf(TocEntry("Text/ch1.xhtml", "One"))))
     }
 
+    @Test
+    fun `isAtTurnBoundary catches index and totalProgression endpoints`() {
+        tracker.replaceAll(List(5) { locator(href = "ch1.xhtml", progression = it / 4.0, position = it + 1) })
+
+        // First page by index.
+        store.onLocator(locator("ch1.xhtml", progression = 0.0, position = 1, totalProgression = 0.0))
+        assertEquals(true, tracker.isAtTurnBoundary(-1))
+        assertEquals(false, tracker.isAtTurnBoundary(1))
+
+        // Middle page.
+        store.onLocator(locator("ch1.xhtml", progression = 0.5, position = 3, totalProgression = 0.5))
+        assertEquals(false, tracker.isAtTurnBoundary(-1))
+        assertEquals(false, tracker.isAtTurnBoundary(1))
+
+        // Last page by index.
+        store.onLocator(locator("ch1.xhtml", progression = 1.0, position = 5, totalProgression = 1.0))
+        assertEquals(false, tracker.isAtTurnBoundary(-1))
+        assertEquals(true, tracker.isAtTurnBoundary(1))
+
+        // Drifted index (4 of 5) but totalProgression already at the end.
+        store.onLocator(locator("ch1.xhtml", progression = 1.0, position = 4, totalProgression = 0.9995))
+        assertEquals(true, tracker.isAtTurnBoundary(1))
+        assertEquals(false, tracker.isAtTurnBoundary(-1))
+
+        // Drifted index (2 of 5) but totalProgression already at the start.
+        store.onLocator(locator("ch1.xhtml", progression = 0.0, position = 2, totalProgression = 0.0005))
+        assertEquals(true, tracker.isAtTurnBoundary(-1))
+        assertEquals(false, tracker.isAtTurnBoundary(1))
+    }
+
     private fun locator(
         href: String,
         progression: Double?,

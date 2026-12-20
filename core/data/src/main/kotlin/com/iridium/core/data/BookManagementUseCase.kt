@@ -1,6 +1,8 @@
 package com.iridium.core.data
 
 import android.content.Context
+import android.net.Uri
+import android.provider.DocumentsContract
 import androidx.room.withTransaction
 import com.iridium.core.common.AppClock
 import com.iridium.core.common.IoDispatcher
@@ -11,13 +13,13 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.FileNotFoundException
 import javax.inject.Inject
 
 /**
- * Book lifecycle writes: progress/bookmark flags and full unlink.
- * Unlink removes the row, thumbnail, and search index atomically; the
- * user's original file always survives (only app-owned import copies
- * are deleted).
+ * Book lifecycle writes: progress/bookmark flags and full ebook deletion.
+ * Deletes the underlying document or local file first, then removes the row,
+ * thumbnail, and search index atomically.
  */
 internal class BookManagementUseCase @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -41,39 +43,50 @@ internal class BookManagementUseCase @Inject constructor(
         bookDao.toggleBookmark(id, clock.wallNow())
     }
 
-    /** Unlinks a book: removes the row, thumbnail and search index. */
-    suspend fun removeBook(id: String) = withContext(ioDispatcher) {
-        // Unlink only: the user's original file must survive removal.
-        // Atomic: a crash can never leave annotations/FTS without their book.
-        val row = bookDao.getById(id)
-        if (row != null) {
-            database.withTransaction {
-                annotations.deleteAllHighlights(id)
-                annotations.deleteAllBookmarks(id)
-                chapterTextDao.deleteForBook(id)
-                database.chapterLayoutDao().deleteForBook(id)
-                bookDao.deleteById(id)
-            }
-            deleteCover(row.coverPath)
-            // Imported copies are app-owned: dropping the row must not orphan
-            // the bytes. Linked originals (content://) are never touched.
-            deleteImportedFile(row.sourcePath)
+    /**
+     * Deletes the underlying ebook file, then removes its row, thumbnail, and
+     * search index atomically. Returns false if the provider refused deletion.
+     */
+    suspend fun removeBook(id: String): Boolean = withContext(ioDispatcher) {
+        val row = bookDao.getById(id) ?: return@withContext true
+        if (!deleteSourceFile(row.sourcePath)) {
+            return@withContext false
         }
-        Unit
+        database.withTransaction {
+            annotations.deleteAllHighlights(id)
+            annotations.deleteAllBookmarks(id)
+            chapterTextDao.deleteForBook(id)
+            database.chapterLayoutDao().deleteForBook(id)
+            bookDao.deleteById(id)
+        }
+        deleteCover(row.coverPath)
+        true
     }
 
     fun deleteCover(coverPath: String?) {
         if (coverPath != null) runCatching { File(coverPath).delete() }
     }
 
-    /** Deletes an app-owned import copy; never touches linked originals. */
-    private fun deleteImportedFile(sourcePath: String) {
-        val booksDir = runCatching { File(context.filesDir, IMPORT_DIR).canonicalPath }.getOrNull()
-            ?: return
-        val filePath = runCatching { File(sourcePath).canonicalPath }.getOrNull()
-            ?: return
-        if (filePath.startsWith(booksDir + File.separator)) {
-            runCatching { File(filePath).delete() }
+    /** Deletes a linked SAF document or local file. Returns true if deleted or already gone. */
+    private fun deleteSourceFile(sourcePath: String): Boolean {
+        if (isLinkedSourcePath(sourcePath)) {
+            return try {
+                DocumentsContract.deleteDocument(context.contentResolver, Uri.parse(sourcePath))
+            } catch (_: FileNotFoundException) {
+                true
+            } catch (_: SecurityException) {
+                false
+            } catch (_: UnsupportedOperationException) {
+                false
+            } catch (_: IllegalArgumentException) {
+                false
+            }
         }
+        val file = if (sourcePath.startsWith("file://")) {
+            Uri.parse(sourcePath).path?.let(::File) ?: File(sourcePath)
+        } else {
+            File(sourcePath)
+        }
+        return !file.exists() || runCatching { file.delete() }.getOrDefault(false)
     }
 }

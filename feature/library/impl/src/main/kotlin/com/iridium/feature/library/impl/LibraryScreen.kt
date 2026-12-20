@@ -120,6 +120,8 @@ internal fun LibraryRoute(
                     )
                 LibraryMessage.ScanFailed ->
                     context.getString(R.string.library_snack_scan_failed)
+                LibraryMessage.DeleteFailed ->
+                    context.getString(R.string.library_snack_delete_failed)
             }
             snackbarHost.showSnackbar(text)
         }
@@ -250,10 +252,27 @@ private fun LibraryContent(
     val gridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
     val context = LocalContext.current
     val sizeTag = if (state.display.displayMode == LibraryDisplayMode.LIST) "row" else "grid"
-    // Reset to top when the filter changes (not per keystroke: typing must
-    // not yank a half-scrolled grid back to the top).
-    LaunchedEffect(query.filter) {
-        gridState.scrollToItem(0)
+    // Reset to top when the filter, the search text, or the full-text
+    // hits change: a new search must open at the top of its results, not
+    // at whatever shelf position the grid was scrolled to. The hits key
+    // matters because hits stream in after typing and are prepended
+    // above the books — without it the grid stays anchored to the first
+    // book item and the viewport ends up carried down the hit list.
+    // Guarded on an actual change so the scroll never fires on initial
+    // composition before first layout.
+    var previousFilter by remember { mutableStateOf(query.filter) }
+    var previousText by remember { mutableStateOf(query.text) }
+    var previousHits by remember { mutableStateOf(contentHits) }
+    LaunchedEffect(query.filter, query.text, contentHits) {
+        if (query.filter != previousFilter ||
+            query.text != previousText ||
+            contentHits != previousHits
+        ) {
+            previousFilter = query.filter
+            previousText = query.text
+            previousHits = contentHits
+            gridState.scrollToItem(0)
+        }
     }
     // Warm initial viewport + upcoming cover bitmaps into Coil's memory cache.
     LaunchedEffect(books, sizeTag) {

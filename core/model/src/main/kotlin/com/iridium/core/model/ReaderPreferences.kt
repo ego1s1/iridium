@@ -46,6 +46,8 @@ data class ReaderPreferences(
     val volumeKeysInverted: Boolean = false,
     /** Mirror left/right page-turn tap zones (accessibility/read-handedness). */
     val invertTaps: Boolean = false,
+    /** Turn pages right to left (reading progression and slide direction). */
+    val rtl: Boolean = false,
     val nightLight: Boolean = false,
     val nightLightIntensity: Float = 0.25f,
     /** Dim the text itself (foreground alpha) for low-light reading. */

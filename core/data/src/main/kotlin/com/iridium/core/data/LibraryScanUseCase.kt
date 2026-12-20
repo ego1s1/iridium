@@ -71,14 +71,31 @@ internal class LibraryScanUseCase @Inject constructor(
         // Batch: one table fetch, one upsert, one emission.
         val snapshotMs = clock.wallNow()
         val knownById = bookDao.getAll().associateBy { it.id }
+        // Group existing linked rows by canonical document key so overlapping
+        // SAF trees reuse the row with the most recent reading progress and
+        // prune any duplicate rows on commit.
+        val existingByDocKey = knownById.values
+            .filter { isLinkedSourcePath(it.id) }
+            .groupBy { canonicalDocumentKey(android.net.Uri.parse(it.sourcePath)) }
+            .mapValues { (_, group) ->
+                group.maxWithOrNull(compareBy<BookEntity>({ it.progress > 0f }, { it.updatedAt }))!!
+            }
+        val uniqueDocs = docs
+            .groupBy { canonicalDocumentKey(it.uri) }
+            .values
+            .map { group ->
+                group.firstOrNull { it.uri.toString() in knownById } ?: group.first()
+            }
         val rows = mutableListOf<BookEntity>()
         var failed = 0
-        docs.forEachIndexed { index, doc ->
+        uniqueDocs.forEachIndexed { index, doc ->
             val uri = doc.uri.toString()
+            val docKey = canonicalDocumentKey(doc.uri)
             try {
-                val known = knownById[uri]
+                val known = knownById[uri] ?: existingByDocKey[docKey]
                 val row = if (
                     known != null &&
+                    known.id == uri &&
                     known.error == null &&
                     known.sourceModified == doc.modified &&
                     known.coverPath?.let { File(it).isFile } == true
@@ -96,7 +113,7 @@ internal class LibraryScanUseCase @Inject constructor(
             } catch (_: Exception) {
                 failed += 1
             }
-            onProgress(index + 1, docs.size)
+            onProgress(index + 1, uniqueDocs.size)
         }
         // Re-read inside the write transaction — a reader progress write may
         // have landed after the snapshot, and last-writer-wins with stale
@@ -131,7 +148,7 @@ internal class LibraryScanUseCase @Inject constructor(
             )
         }
         prunedLinked.forEach { management.deleteCover(it.coverPath) }
-        IndexReport(total = docs.size, failed = failed)
+        IndexReport(total = uniqueDocs.size, failed = failed)
     }
 
     /**
@@ -164,6 +181,19 @@ internal class LibraryScanUseCase @Inject constructor(
             }
             val now = clock.wallNow()
             try {
+                // Deduplicate repeated imports of the same file (e.g. re-opening
+                // an EPUB from a file manager or task restore after update):
+                // reuse the existing imported row and keep its reading progress.
+                val importedSize = dest.length()
+                val existingDuplicate = bookDao.getAll().firstOrNull { existing ->
+                    !isLinkedSourcePath(existing.id) &&
+                        existing.sourceDisplayName == name &&
+                        File(existing.sourcePath).let { it.isFile && it.length() == importedSize }
+                }
+                if (existingDuplicate != null) {
+                    runCatching { dest.delete() }
+                    return@withContext existingDuplicate.id
+                }
                 val inspected = sourceFactory.open(dest.absolutePath, name)
                     .use { source -> backend.inspect(source, name.substringBeforeLast('.')) }
                 if (inspected.spineCount == 0 && inspected.chapters.isEmpty()) {

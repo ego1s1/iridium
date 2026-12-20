@@ -60,8 +60,8 @@ interface BooksRepository {
     /** Full-text search across every indexed chapter. */
     suspend fun searchContent(query: String, limit: Int = 40): List<ContentHit>
 
-    /** Unlinks a book: removes the row, thumbnail and search index. */
-    suspend fun removeBook(id: String)
+    /** Deletes the underlying ebook file, then removes the row, thumbnail, and search index. */
+    suspend fun removeBook(id: String): Boolean
 
     /**
      * Imports one EPUB shared from another app: copies the bytes into
@@ -149,7 +149,7 @@ internal class OfflineFirstBooksRepository @Inject constructor(
     override suspend fun searchContent(query: String, limit: Int): List<ContentHit> =
         search.searchContent(query, limit)
 
-    override suspend fun removeBook(id: String) =
+    override suspend fun removeBook(id: String): Boolean =
         management.removeBook(id)
 
     override suspend fun importEpub(displayName: String, openStream: () -> java.io.InputStream?): String =

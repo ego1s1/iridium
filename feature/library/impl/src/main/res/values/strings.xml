@@ -7,7 +7,7 @@
         <item quantity="other">In books (%1$d)</item>
     </plurals>
     <string name="library_empty_title">No books yet</string>
-    <string name="library_empty_body">Iridium reads every EPUB on your device. Nothing is copied — files stay exactly where they are.</string>
+    <string name="library_empty_body">Iridium reads every EPUB in your linked folders without copying files.</string>
     <string name="library_grant_access">Grant access</string>
     <string name="library_empty_search_title">No matches</string>
     <string name="library_empty_search_body">Try a different title or author.</string>
@@ -39,11 +39,11 @@
     <string name="library_menu_bookmark_add">Add to favorites</string>
     <string name="library_menu_bookmark_add_subtitle">Mark this book as a favorite</string>
     <string name="library_menu_bookmark_remove">Remove from favorites</string>
-    <string name="library_menu_delete">Delete</string>
-    <string name="library_menu_delete_title">Remove book?</string>
-    <string name="library_menu_delete_body">%1$s will be removed from your library. Files on disk are kept.</string>
-    <string name="library_menu_delete_body_imported">%1$s will be removed from your library. Its imported copy will be deleted.</string>
-    <string name="library_menu_delete_confirm">Remove</string>
+    <string name="library_menu_delete">Delete ebook</string>
+    <string name="library_menu_delete_title">Delete ebook?</string>
+    <string name="library_menu_delete_body">%1$s will be permanently deleted from your device.</string>
+    <string name="library_menu_delete_body_imported">%1$s will be permanently deleted from your device.</string>
+    <string name="library_menu_delete_confirm">Delete</string>
     <string name="library_dialog_cancel">Cancel</string>
     <string name="library_menu_progress">%1$d%% read</string>
     <plurals name="library_snack_index_failed">
@@ -51,5 +51,6 @@
         <item quantity="other">%1$d books couldn\'t be read</item>
     </plurals>
     <string name="library_snack_scan_failed">Couldn\'t scan that folder</string>
+    <string name="library_snack_delete_failed">Couldn\'t delete this ebook</string>
     <string name="library_rescan">Rescan library</string>
 </resources>

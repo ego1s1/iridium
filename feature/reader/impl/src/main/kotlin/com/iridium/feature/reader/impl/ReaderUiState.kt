@@ -93,6 +93,7 @@ sealed interface ReaderAction {
     data class SetVolumeKeys(val enabled: Boolean) : ReaderAction, PrefsChange
     data class SetVolumeKeysInverted(val inverted: Boolean) : ReaderAction, PrefsChange
     data class SetInvertTaps(val inverted: Boolean) : ReaderAction, PrefsChange
+    data class SetRtl(val rtl: Boolean) : ReaderAction, PrefsChange
     data class SetNightLight(val enabled: Boolean) : ReaderAction, PrefsChange
     data class SetNightLightIntensity(val intensity: Float) : ReaderAction, PrefsChange
     data class SetExtraDim(val enabled: Boolean) : ReaderAction, PrefsChange

@@ -53,6 +53,21 @@ internal data class TreeDoc(
 )
 
 /**
+ * Canonical identity for a linked document across overlapping SAF trees.
+ * Two tree URIs exposing the same underlying file (e.g. a parent folder and
+ * its subfolder) share the same `authority|documentId`, preventing duplicate
+ * library rows. Falls back to the raw URI string for non-document URIs.
+ */
+internal fun canonicalDocumentKey(uri: Uri): String {
+    val docId = runCatching { DocumentsContract.getDocumentId(uri) }.getOrNull()
+    return if (!docId.isNullOrBlank()) {
+        "${uri.authority.orEmpty()}|$docId"
+    } else {
+        uri.toString()
+    }
+}
+
+/**
  * Pure tree collector: EPUBs under [root], skipping hidden directories; any
  * unreadable subtree sets `walkFailed` instead of pruning the library.
  * Pure over [childrenOf] so unit tests fake the tree without a provider.
@@ -113,6 +128,7 @@ internal class SafLinkedTreeLister @Inject constructor(
             .filter { it.isReadPermission }
             .mapTo(mutableSetOf()) { it.uri }
         val books = mutableListOf<LinkedDocument>()
+        val seenDocKeys = HashSet<String>()
         var walkFailed = false
         for (folder in folders) {
             val treeUri = runCatching { Uri.parse(folder) }.getOrNull() ?: continue
@@ -149,7 +165,11 @@ internal class SafLinkedTreeLister @Inject constructor(
                     queryChildren(resolver, treeUri, parentId, docIds)
                 },
             )
-            books += result.documents
+            result.documents.forEach { doc ->
+                if (seenDocKeys.add(canonicalDocumentKey(doc.uri))) {
+                    books += doc
+                }
+            }
             walkFailed = walkFailed || result.walkFailed
         }
         LinkedTreeListResult(books, walkFailed)

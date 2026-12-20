@@ -11,7 +11,7 @@
     <string name="licenses_empty_title">No licenses listed</string>
     <string name="licenses_empty_body">This build shipped without license metadata.</string>
     <string name="crash_consent_title">Send crash reports?</string>
-    <string name="crash_consent_body">If Iridium crashes, a report is saved on this device. Sharing it is optional and always your choice — nothing is ever sent automatically, and your books are never included.</string>
+    <string name="crash_consent_body">If Iridium crashes, a report is saved on this device. Sharing it is optional. Nothing is sent automatically, and your books are never included.</string>
     <string name="crash_consent_enable">Enable</string>
     <string name="crash_consent_not_now">Not now</string>
     <string name="crash_pending_title">Iridium closed unexpectedly</string>

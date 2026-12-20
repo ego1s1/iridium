@@ -303,6 +303,15 @@ internal fun ReaderSettingsContent(
 
             Spacer(Modifier.height(8.dp))
             IridiumSettingSwitch(
+                title = stringResource(R.string.reader_settings_rtl),
+                subtitle = stringResource(R.string.reader_settings_rtl_body),
+                checked = prefs.rtl,
+                onCheckedChange = { onAction(ReaderAction.SetRtl(it)) },
+                modifier = Modifier.testTag(ReaderChromeTestTags.RtlSwitch),
+            )
+
+            Spacer(Modifier.height(8.dp))
+            IridiumSettingSwitch(
                 title = stringResource(R.string.reader_settings_invert_taps),
                 subtitle = stringResource(R.string.reader_settings_invert_taps_body),
                 checked = prefs.invertTaps,

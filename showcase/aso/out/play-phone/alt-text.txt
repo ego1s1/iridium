@@ -1,0 +1,6 @@
+01.png: Iridium library with book covers. Headline: Your EPUBs, organized in place.
+02.png: Reader page in sepia with large serif text. Headline: Sepia pages, large serif text.
+03.png: Reading theme picker listing light, sepia, grey, dark and pitch black. Headline: Five themes. Tap to apply.
+04.png: Reader top bar with contents, theme and settings buttons. Headline: Font, size, spacing, brightness.
+05.png: Full-text search results showing the sentence around each match. Headline: Search inside your books.
+06.png: Library sort, filter and display options. Headline: Works offline. Nothing uploads.

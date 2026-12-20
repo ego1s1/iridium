@@ -8,6 +8,7 @@ import com.iridium.core.model.isCustomThemeActive
 import com.iridium.core.model.resolvedColors
 import org.readium.r2.navigator.epub.EpubPreferences
 import org.readium.r2.navigator.preferences.FontFamily as ReadiumFontFamily
+import org.readium.r2.navigator.preferences.ReadingProgression as ReadiumReadingProgression
 import org.readium.r2.navigator.preferences.TextAlign as ReadiumTextAlign
 import org.readium.r2.navigator.preferences.Theme as ReadiumTheme
 
@@ -32,9 +33,16 @@ internal object EpubPreferencesMapper {
     fun nearestBuiltinTheme(prefs: ReaderPreferences): ReadiumTheme {
         if (!prefs.isCustomThemeActive()) {
             return when (prefs.theme) {
-                ColorSchemeChoice.LIGHT, ColorSchemeChoice.GREY -> ReadiumTheme.LIGHT
+                ColorSchemeChoice.LIGHT -> ReadiumTheme.LIGHT
                 ColorSchemeChoice.SEPIA -> ReadiumTheme.SEPIA
-                ColorSchemeChoice.DARK, ColorSchemeChoice.BLACK -> ReadiumTheme.DARK
+                // Grey's exact #444444 rides the CSS override; its nearest
+                // built-in fallback by luminance is the dark theme, whose
+                // light text also matches grey's foreground. Mapping it to
+                // LIGHT rendered the page white.
+                ColorSchemeChoice.GREY,
+                ColorSchemeChoice.DARK,
+                ColorSchemeChoice.BLACK,
+                -> ReadiumTheme.DARK
             }
         }
         val (bg, _) = prefs.resolvedColors()
@@ -51,6 +59,11 @@ internal object EpubPreferencesMapper {
     fun map(prefs: ReaderPreferences): EpubPreferences = EpubPreferences(
         // Paged only: scrolling was removed as a reading mode.
         scroll = false,
+        readingProgression = if (prefs.rtl) {
+            ReadiumReadingProgression.RTL
+        } else {
+            ReadiumReadingProgression.LTR
+        },
         // The stored scale is a multiplier of a comfortable base, so the UI's
         // "100%" already reads at a normal book size instead of the toolkit's
         // small default. 140% is the default and lands near the reference page.
@@ -66,8 +79,8 @@ internal object EpubPreferencesMapper {
         // Advanced alignment settings only take effect with publisher styles off.
         publisherStyles = if (prefs.textAlign == TextAlign.ORIGINAL) null else false,
         theme = nearestBuiltinTheme(prefs),
-        // NOTE: Readium's preference Color has a private constructor, so custom
-        // grey/pure-black backgrounds map to the nearest built-in theme for
-        // now (follow-up: RsProperties CSS injection via factory config).
+        // Exact preset/custom colors are applied over this built-in by the
+        // injected CSS override (see ReaderPrefsController); the built-in
+        // only governs first paint and any content the override misses.
     )
 }

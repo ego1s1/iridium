@@ -1,5 +1,6 @@
 package com.iridium.feature.reader.impl
 
+import com.iridium.core.model.ColorSchemeChoice
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -75,6 +76,18 @@ class ReaderThemeOverrideTest {
     @Test
     fun `hexWithAlpha writes RRGGBBAA not AARRGGBB`() {
         assertEquals("11223380", ReaderThemeOverride.hexWithAlpha(0x80112233.toInt()))
+    }
+
+    @Test
+    fun `inject script marks the document with the theme class`() {
+        // The CSS only matches under body.__Ir_Theme; without the class the
+        // whole override is dead and grey/dark fall back to built-ins.
+        val script = ReaderThemeOverride.injectOverrideScript(ColorSchemeChoice.GREY)
+        assertTrue(script.contains("classList.add('__Ir_Theme')"))
+        assertTrue(script.contains("document.body.classList.add('__Ir_Theme')"))
+        val css = ReaderThemeOverride.overrideCss(ColorSchemeChoice.DARK)
+        assertTrue(css.contains("html.__Ir_Theme"))
+        assertTrue(css.contains("#121212"))
     }
 
     @Test

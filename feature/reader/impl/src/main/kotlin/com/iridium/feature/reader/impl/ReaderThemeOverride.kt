@@ -59,8 +59,12 @@ internal object ReaderThemeOverride {
         val allSelector = (0 until 15).joinToString(separator = "", prefix = ".$SPECIFICITY_CLASS") {
             ".$SPECIFICITY_CLASS"
         } + " *"
+        val htmlSelector = (0 until 16).joinToString(separator = "", prefix = "html") {
+            ".$SPECIFICITY_CLASS"
+        }
         return buildString {
             append("$bodySelector { background-color: $bg !important; }\n")
+            append("$htmlSelector { background-color: $bg !important; }\n")
             append("$allSelector {")
             append(" background-color: transparent !important;\n")
             append(" color: $fg !important;\n")
@@ -105,10 +109,18 @@ internal object ReaderThemeOverride {
             .replace("\n", "\\n")
             .replace("\u2028", "\\u2028")
             .replace("\u2029", "\\u2029")
+        // The stylesheet only matches under body.__Ir_Theme, so marking the
+        // body is part of the injection — without the class every rule is
+        // dead and the page falls back to the navigator's built-in theme.
         return "(function(){var s=document.getElementById('iridiumThemeOverride');" +
             "if(!s){s=document.createElement('style');" +
-            "s.id='iridiumThemeOverride';document.head.appendChild(s);}" +
-            "s.textContent='$escaped';})()"
+            "s.id='iridiumThemeOverride';" +
+            "(document.head||document.documentElement).appendChild(s);}" +
+            "s.textContent='$escaped';" +
+            "document.documentElement.classList.add('$SPECIFICITY_CLASS');" +
+            "if(document.body){document.body.classList.add('$SPECIFICITY_CLASS');}" +
+            "else{document.addEventListener('DOMContentLoaded',function(){" +
+            "document.body.classList.add('$SPECIFICITY_CLASS');});}})()"
     }
 
     /**

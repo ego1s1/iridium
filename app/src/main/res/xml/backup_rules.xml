@@ -2,16 +2,12 @@
 <!--
   Full-backup rules (API < 31).
 
-  Backed up: the library database (progress, highlights, notes, bookmarks, the
-  search index), DataStore preferences and everything else in app storage.
-  Covers are regenerable thumbnails, so they are excluded to keep the archive
-  small; the cache is never backed up by the platform. Imported book copies
-  under files/books are excluded: they are large and re-importable, and
-  linked SAF folders cannot be resolved on a different device — a restore
-  re-links them.
+  Preferences are backed up. The library database, cover thumbnails, and
+  imported book copies are excluded because Android does not restore SAF
+  persistable URI grants, so restoring iridium.db alone creates broken rows.
+  In-place updates keep all local data and SAF grants intact.
 -->
 <full-backup-content>
-    <include domain="database" path="." />
     <include domain="file" path="." />
     <include domain="sharedpref" path="." />
     <exclude domain="file" path="covers" />

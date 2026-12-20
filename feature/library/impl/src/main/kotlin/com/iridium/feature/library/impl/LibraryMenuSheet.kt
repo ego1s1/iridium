@@ -135,7 +135,6 @@ internal fun LibraryMenuContent(
         )
         IridiumSettingRow(
             title = stringResource(R.string.library_menu_delete),
-            subtitle = stringResource(R.string.library_menu_delete_title),
             icon = IridiumIcons.Delete,
             titleColor = MaterialTheme.colorScheme.error,
             iconTint = MaterialTheme.colorScheme.error,

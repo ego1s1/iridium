@@ -104,3 +104,12 @@ plan.md
 /*.7z
 /*.tar
 /*.tar.gz
+
+# Untracked banner copy of the showcase set
+/banner/
+
+# Showcase exports and build sources are tracked (the README embeds them).
+!showcase/aso/out/
+!showcase/aso/out/**
+!showcase/aso/build/
+!showcase/aso/build/**

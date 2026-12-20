@@ -287,12 +287,10 @@ class LibraryViewModel @Inject constructor(
 
     private fun remove(bookId: String) {
         viewModelScope.launch {
-            // Remember the path first: the row is about to disappear and the
-            // scanner needs it to keep the book out of the library.
-            val path = books.value.firstOrNull { it.id == bookId }?.sourcePath
-                ?: uiState.value.menuBook?.takeIf { it.id == bookId }?.sourcePath
-            path?.let { preferences.rememberRemovedBookPath(it) }
-            repository.removeBook(bookId)
+            val deleted = repository.removeBook(bookId)
+            if (!deleted) {
+                messageChannel.send(LibraryMessage.DeleteFailed)
+            }
         }
     }
 

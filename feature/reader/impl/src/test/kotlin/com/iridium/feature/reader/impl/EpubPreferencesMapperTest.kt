@@ -54,8 +54,16 @@ class EpubPreferencesMapperTest {
             EpubPreferencesMapper.map(ReaderPreferences(theme = ColorSchemeChoice.BLACK)).theme,
         )
         assertEquals(
-            ReadiumTheme.LIGHT,
+            ReadiumTheme.DARK,
             EpubPreferencesMapper.map(ReaderPreferences(theme = ColorSchemeChoice.GREY)).theme,
+        )
+        assertEquals(
+            ReadiumTheme.DARK,
+            EpubPreferencesMapper.map(ReaderPreferences(theme = ColorSchemeChoice.DARK)).theme,
+        )
+        assertEquals(
+            ReadiumTheme.LIGHT,
+            EpubPreferencesMapper.map(ReaderPreferences(theme = ColorSchemeChoice.LIGHT)).theme,
         )
     }
 

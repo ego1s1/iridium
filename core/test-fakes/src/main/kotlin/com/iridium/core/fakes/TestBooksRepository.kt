@@ -138,12 +138,13 @@ class TestBooksRepository : BooksRepository {
         bookmarksFlow.update { list -> list.filterNot { it.id == id } }
     }
 
-    override suspend fun removeBook(id: String) {
+    override suspend fun removeBook(id: String): Boolean {
         booksFlow.update { list -> list.filterNot { it.id == id } }
         // Cascade like the real repository (FK + FTS): no orphan rows.
         highlightsFlow.update { list -> list.filterNot { it.bookId == id } }
         bookmarksFlow.update { list -> list.filterNot { it.bookId == id } }
         indexedBooks.remove(id)
+        return true
     }
 
     override suspend fun importEpub(displayName: String, openStream: () -> java.io.InputStream?): String {

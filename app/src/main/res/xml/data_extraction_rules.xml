@@ -1,13 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Android 12+ backup/transfer rules. Same policy as backup_rules.xml: reading
-  state and preferences travel, regenerable covers and imported book copies
-  do not, and the cache is handled by the platform. Device transfer keeps
-  covers so a new phone shows the shelf immediately.
+  Android 12+ backup and transfer rules.
+  Cloud backup excludes the library database, covers, and imported copies so a
+  reinstall never restores ungranted SAF rows. Device transfer keeps local data
+  and covers.
 -->
 <data-extraction-rules>
     <cloud-backup>
-        <include domain="database" path="." />
         <include domain="file" path="." />
         <include domain="sharedpref" path="." />
         <exclude domain="file" path="covers" />

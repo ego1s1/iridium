@@ -103,4 +103,20 @@ class SafLinkedTreeListerTest {
         assertTrue(result.walkFailed)
         assertEquals(listOf("ok.epub"), result.documents.map { it.name })
     }
+
+    @Test
+    fun `canonicalDocumentKey deduplicates same document across overlapping trees`() {
+        val fromParent = Uri.parse(
+            "content://com.android.externalstorage.documents/tree/primary%3ADownload/document/primary%3ADownload%2FBooks%2Fdune.epub",
+        )
+        val fromChild = Uri.parse(
+            "content://com.android.externalstorage.documents/tree/primary%3ADownload%2FBooks/document/primary%3ADownload%2FBooks%2Fdune.epub",
+        )
+        assertEquals(canonicalDocumentKey(fromParent), canonicalDocumentKey(fromChild))
+
+        val other = Uri.parse(
+            "content://com.android.externalstorage.documents/tree/primary%3ADownload/document/primary%3ADownload%2FBooks%2Fother.epub",
+        )
+        assertFalse(canonicalDocumentKey(fromParent) == canonicalDocumentKey(other))
+    }
 }

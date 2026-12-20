@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Iridium: Play Store screenshots</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,560;0,9..144,640;1,9..144,560&family=Inter:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:#120E0B; font-family:'Inter',sans-serif; }
+  #stage { position:relative; display:flex; gap:28px; padding:28px; width:max-content; }
+  .panel {
+    position:relative; width:540px; height:960px; flex:none;
+    border-radius:28px; overflow:hidden;
+    background:linear-gradient(168deg,#261C15 0%,#171310 55%,#100D0A 100%);
+    color:#F7EEDD;
+  }
+  .panel::before {
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background:repeating-linear-gradient(0deg, transparent 0 46px, rgba(255,255,255,.028) 46px 47px);
+  }
+  .wordmark {
+    position:absolute; left:44px; top:38px;
+    font-size:19px; font-weight:700; letter-spacing:.34em; color:#C4B5FD;
+  }
+  .wordmark::after {
+    content:""; display:block; width:34px; height:2px; background:#C4B5FD; margin-top:10px; opacity:.55;
+  }
+  .folio {
+    position:absolute; right:44px; top:40px;
+    font-family:'Fraunces',Georgia,serif; font-style:italic; font-size:20px; color:#C9A876;
+  }
+  .headwrap { position:absolute; left:44px; top:88px; width:452px; }
+  h1 {
+    font-family:'Fraunces',Georgia,serif; font-weight:560;
+    font-size:54px; line-height:1.08; letter-spacing:-.01em; color:#F7EEDD;
+  }
+  h1 em { font-style:italic; font-weight:560; color:#C4B5FD; }
+  .sub {
+    margin-top:14px; width:430px;
+    font-size:19px; line-height:1.45; color:#CBB79E;
+  }
+  /* Screen box is the Pixel 10a panel: 264x593 at design scale, the
+     1080x2424 capture ratio, so screenshots show full-frame. */
+  .shot {
+    position:absolute; left:50%; transform:translateX(-50%);
+    width:284px; height:613px; top:276px;
+    border-radius:46px; padding:10px; background:#1E1E22;
+    box-shadow:0 0 0 1px rgba(255,255,255,.09), 0 34px 64px rgba(0,0,0,.55);
+  }
+  .shot .screen { width:264px; height:593px; border-radius:36px; overflow:hidden; background:#111; }
+  .shot img { width:100%; height:100%; object-fit:cover; object-position:center top; display:block; }
+  .shot img.pos-bottom { object-position:center bottom; }
+  .shot img.pos-sheet { object-position:center 82%; }
+  .caption {
+    position:absolute; left:44px; bottom:26px; width:452px; text-align:center;
+    font-family:'Fraunces',Georgia,serif; font-style:italic; font-size:19px; color:#C9A876;
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+
+  <section class="panel">
+    <div class="wordmark">IRIDIUM</div><div class="folio">1</div>
+    <div class="headwrap">
+      <h1>Your EPUBs,<br><em>organized</em> in place.</h1>
+      <div class="sub">Point Iridium at a folder. It reads the files where they sit.</div>
+    </div>
+    <div class="shot"><div class="screen"><img src="../raw/FINAL-01-library.png" alt=""></div></div>
+    <div class="caption">Library with covers</div>
+  </section>
+
+  <section class="panel">
+    <div class="wordmark">IRIDIUM</div><div class="folio">2</div>
+    <div class="headwrap">
+      <h1>Sepia pages,<br><em>large serif</em> text.</h1>
+      <div class="sub">Colorschemes and font and spacing are customisable.</div>
+    </div>
+    <div class="shot"><div class="screen"><img src="../raw/FINAL-02-sepia.png" alt=""></div></div>
+    <div class="caption">Sepia theme</div>
+  </section>
+
+  <section class="panel">
+    <div class="wordmark">IRIDIUM</div><div class="folio">3</div>
+    <div class="headwrap">
+      <h1>Five themes.<br><em>Tap</em> to apply.</h1>
+      <div class="sub">They are light, sepia, grey, dark, and pitch black, set per book.</div>
+    </div>
+    <div class="shot"><div class="screen"><img class="pos-bottom" src="../raw/FINAL-03-themepicker.png" alt=""></div></div>
+    <div class="caption">Per-book color</div>
+  </section>
+
+  <section class="panel">
+    <div class="wordmark">IRIDIUM</div><div class="folio">4</div>
+    <div class="headwrap">
+      <h1>Font, size, spacing,<br><em>brightness.</em></h1>
+      <div class="sub">Open settings from the reader. Changes apply without leaving the page.</div>
+    </div>
+    <div class="shot"><div class="screen"><img src="../raw/FINAL-04a-readingsettings.png" alt=""></div></div>
+    <div class="caption">Reader settings</div>
+  </section>
+
+  <section class="panel">
+    <div class="wordmark">IRIDIUM</div><div class="folio">5</div>
+    <div class="headwrap">
+      <h1>Search <em>inside</em><br>your books.</h1>
+      <div class="sub">Each result shows the sentence around the match. Tap it to open that chapter.</div>
+    </div>
+    <div class="shot"><div class="screen"><img src="../raw/FINAL-05-search.png" alt=""></div></div>
+    <div class="caption">Full-text search</div>
+  </section>
+
+  <section class="panel">
+    <div class="wordmark">IRIDIUM</div><div class="folio">6</div>
+    <div class="headwrap">
+      <h1>Works offline.<br><em>Nothing uploads.</em></h1>
+      <div class="sub">No account is needed. Books and reading data stay on your device.</div>
+    </div>
+    <div class="shot"><div class="screen"><img class="pos-sheet" src="../raw/C-sort-filter.png" alt=""></div></div>
+    <div class="caption">Sort and filter</div>
+  </section>
+
+</div>
+</body>
+</html>
