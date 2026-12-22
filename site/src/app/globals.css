@@ -1,0 +1,183 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-funnel-sans);
+  --font-mono: var(--font-dm-mono);
+  --font-heading: var(--font-funnel-display);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+}
+
+:root {
+  --background: #171310;
+  --foreground: #f7eedd;
+  --card: #201914;
+  --card-foreground: #f7eedd;
+  --popover: #241b14;
+  --popover-foreground: #f7eedd;
+  --primary: #c9a876;
+  --primary-foreground: #171310;
+  --secondary: #2a211a;
+  --secondary-foreground: #f7eedd;
+  --muted: #2a211a;
+  --muted-foreground: #b3a189;
+  --accent: #2a211a;
+  --accent-foreground: #f7eedd;
+  --destructive: #e0705a;
+  --border: rgba(247, 238, 221, 0.14);
+  --input: rgba(247, 238, 221, 0.18);
+  --ring: #c9a876;
+  --radius: 0.75rem;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+  html {
+    scroll-padding-top: 0;
+    scroll-behavior: auto;
+  }
+}
+
+/* Taste layout system: one wrap, one section per screen. */
+.wrap {
+  width: min(100% - 160px, 1280px);
+  margin-inline: auto;
+}
+.screen {
+  height: calc(var(--h, 1) * 100svh);
+  padding: 120px 0 72px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.screen > .wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+@media (max-width: 639px) {
+  .wrap {
+    width: min(100% - 48px, 1280px);
+  }
+  .screen {
+    height: calc(var(--hm, var(--h, 1)) * 100svh);
+    padding: 96px 0 48px;
+  }
+}
+
+/* Hover layer (taste motion.md): lift 2px, photo zoom, button step/press. */
+@media (hover: hover) and (pointer: fine) {
+  .m-lift {
+    transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+  }
+  .m-lift:hover {
+    transform: translateY(-2px);
+    border-color: rgba(201, 168, 118, 0.55);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  }
+  .m-zoom img {
+    transition: transform 600ms ease;
+  }
+  .m-zoom:hover img {
+    transform: scale(1.03);
+  }
+}
+.m-press {
+  transition: transform 120ms ease;
+}
+.m-press:active {
+  transform: translateY(1px) scale(0.985);
+}
+
+/* Hero entrance (once on load). */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+[data-enter] > * {
+  animation: rise-in 700ms ease both;
+}
+[data-enter] > *:nth-child(2) {
+  animation-delay: 90ms;
+}
+[data-enter] > *:nth-child(3) {
+  animation-delay: 180ms;
+}
+[data-enter] > *:nth-child(4) {
+  animation-delay: 270ms;
+}
+
+/* Hero loop card: three result rows arrive in sequence, 4s cycle. */
+@keyframes loop-step {
+  0%, 18% {
+    opacity: 0.82;
+    transform: translateY(2px);
+  }
+  26%, 88% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  96%, 100% {
+    opacity: 0.82;
+  }
+}
+.loop-step-1 { animation: loop-step 4s ease infinite; animation-delay: 0s; }
+.loop-step-2 { animation: loop-step 4s ease infinite; animation-delay: 0.7s; }
+.loop-step-3 { animation: loop-step 4s ease infinite; animation-delay: 1.4s; }
+.loop-paused .loop-step-1,
+.loop-paused .loop-step-2,
+.loop-paused .loop-step-3 {
+  animation-play-state: paused;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-enter] > *,
+  .loop-step-1,
+  .loop-step-2,
+  .loop-step-3 {
+    animation: none;
+  }
+  .m-lift, .m-zoom img, .m-press {
+    transition: none;
+  }
+}
