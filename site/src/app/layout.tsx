@@ -1,11 +1,17 @@
-import type { Metadata } from "next";
-import { DM_Mono, Funnel_Display, Funnel_Sans } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Funnel_Sans } from "next/font/google";
+import localFont from "next/font/local";
+import Script from "next/script";
 import "./globals.css";
 
-const funnelDisplay = Funnel_Display({
+const funnelDisplay = localFont({
+  src: [
+    { path: "./fonts/junicode/Junicode-Bold.woff2", weight: "700", style: "normal" },
+    { path: "./fonts/junicode/Junicode-BoldItalic.woff2", weight: "700", style: "italic" },
+  ],
   variable: "--font-funnel-display",
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  display: "swap",
+  fallback: ["Georgia", "serif"],
 });
 
 const funnelSans = Funnel_Sans({
@@ -14,15 +20,14 @@ const funnelSans = Funnel_Sans({
   weight: ["400", "500", "600"],
 });
 
-const dmMono = DM_Mono({
-  variable: "--font-dm-mono",
-  subsets: ["latin"],
-  weight: ["400", "500"],
-});
-
 const base = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
+export const viewport: Viewport = {
+  themeColor: "#171310",
+};
+
 export const metadata: Metadata = {
+  metadataBase: new URL(`https://ego1s1.github.io${base || "/"}`),
   title: "Iridium: EPUB reader for Android phones",
   description:
     "Iridium reads EPUB files in place on Android phones and tablets, with five reading themes, full-text search, and no account.",
@@ -55,9 +60,12 @@ export default function RootLayout({
       data-type="software"
       data-radius="soft"
       data-buttons="solid"
-      className={`${funnelDisplay.variable} ${funnelSans.variable} ${dmMono.variable} antialiased`}
+      className={`${funnelDisplay.variable} ${funnelSans.variable} antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        {children}
+        <Script src={`${base}/assets/fx-init.js`} type="module" strategy="afterInteractive" crossOrigin="anonymous" />
+      </body>
     </html>
   );
 }

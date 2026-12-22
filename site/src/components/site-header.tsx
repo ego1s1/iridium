@@ -4,6 +4,8 @@ import { useState } from "react";
 import { Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { RELEASES_URL } from "@/lib/asset";
+import { smoothScrollToId } from "@/lib/scroll";
+import { BrandMark } from "@/components/brand-mark";
 
 const LINKS = [
   { label: "Screens", href: "#screens" },
@@ -15,6 +17,14 @@ const LINKS = [
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
 
+  const goTo = (href: string) => (event: React.MouseEvent) => {
+    const id = href.slice(1);
+    if (id && smoothScrollToId(id)) {
+      event.preventDefault();
+      setOpen(false);
+    }
+  };
+
   return (
     <header className="fixed inset-x-0 top-0 z-10 border-b border-border bg-background">
       <div className="wrap flex h-[72px] items-center justify-between gap-4">
@@ -24,12 +34,9 @@ export function SiteHeader() {
         >
           Skip to content
         </a>
-        <a href="#top" className="flex min-h-[44px] items-center gap-3" aria-label="Iridium home">
-          <span className="grid size-8 grid-cols-2 gap-1" aria-hidden="true">
-            <span className="rounded-[4px] bg-primary" />
-            <span className="rounded-[4px] bg-foreground/70" />
-            <span className="rounded-[4px] bg-foreground/70" />
-            <span className="rounded-[4px] bg-primary/60" />
+        <a href="#top" onClick={goTo("#top")} className="flex min-h-[44px] items-center gap-3" aria-label="Iridium home">
+          <span className="grid size-9 place-items-center rounded-[10px] bg-[#241a12] ring-1 ring-primary/30">
+            <BrandMark className="size-7" />
           </span>
           <span className="font-heading text-[20px] font-medium tracking-tight">Iridium</span>
         </a>
@@ -38,8 +45,8 @@ export function SiteHeader() {
           {LINKS.map((link) => (
             <a
               key={link.href}
-              href={link.href}
-              className="text-[15px] font-medium text-foreground/80 underline-offset-4 hover:text-foreground hover:underline"
+              href={link.href} onClick={goTo(link.href)}
+              className="m-link text-[15px] font-medium text-foreground/80 hover:text-foreground"
             >
               {link.label}
             </a>
@@ -48,7 +55,7 @@ export function SiteHeader() {
 
         <div className="flex items-center gap-2">
           <Button
-            render={<a href={RELEASES_URL} />}
+            nativeButton={false} render={<a href={RELEASES_URL} />}
             className="m-press h-11 px-5 text-base max-md:hidden"
           >
             Download the APK
@@ -74,14 +81,14 @@ export function SiteHeader() {
               <a
                 key={link.href}
                 href={link.href}
-                onClick={() => setOpen(false)}
+                onClick={(event) => { goTo(link.href)(event); setOpen(false); }}
                 className="flex h-14 items-center text-base font-medium"
               >
                 {link.label}
               </a>
             ))}
             <Button
-              render={<a href={RELEASES_URL} />}
+              nativeButton={false} render={<a href={RELEASES_URL} />}
               className="m-press my-3 h-12 text-base"
             >
               Download the APK

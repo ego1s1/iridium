@@ -10,7 +10,7 @@ EPUB reading for Android phones and tablets, built with Kotlin and Jetpack Compo
 
 </div>
 
-The app is at version 0.1.0 alpha. The core reader, library, and search work.
+The app is at version 0.1.7 and is still alpha software. The core reader, library, and search work.
 
 ## Screenshots
 

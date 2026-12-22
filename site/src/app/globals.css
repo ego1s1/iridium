@@ -6,7 +6,7 @@
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-funnel-sans);
-  --font-mono: var(--font-dm-mono);
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
   --font-heading: var(--font-funnel-display);
   --color-ring: var(--ring);
   --color-input: var(--input);
@@ -63,7 +63,35 @@
   html {
     scroll-padding-top: 0;
     scroll-behavior: auto;
+    color-scheme: dark;
   }
+}
+
+/* Text selection in palette. */
+::selection {
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+}
+
+/* Headings wrap evenly instead of orphaning one word. */
+h1,
+h2 {
+  text-wrap: balance;
+}
+
+/* Serif display headings carry the page (Engraved, semibold). */
+.font-heading {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* Ruled CSS ground (taste backgrounds.md), behind the phone screens. */
+.ground-ruled {
+  background-image: repeating-linear-gradient(
+    0deg,
+    transparent 0 45px,
+    rgba(247, 238, 221, 0.05) 45px 46px
+  );
 }
 
 /* Taste layout system: one wrap, one section per screen. */
@@ -105,17 +133,61 @@
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
   }
   .m-zoom img {
-    transition: transform 600ms ease;
+    transition: transform 400ms ease;
   }
   .m-zoom:hover img {
     transform: scale(1.03);
+    transition-duration: 600ms;
   }
 }
 .m-press {
-  transition: transform 120ms ease;
+  transition: transform 150ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .m-press:hover {
+    transform: translateY(-1px);
+  }
 }
 .m-press:active {
   transform: translateY(1px) scale(0.985);
+}
+
+/* Link underline draw (taste motion.md). */
+.m-link {
+  position: relative;
+}
+.m-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -3px;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 200ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .m-link:hover::after,
+  .m-link:focus-visible::after {
+    transform: scaleX(1);
+  }
+}
+
+/* Tab panel entrance on switch (click motion, 200ms panel). */
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+[data-slot="tabs-content"] {
+  animation: panel-in 200ms ease both;
 }
 
 /* Hero entrance (once on load). */
@@ -170,14 +242,41 @@
   outline-offset: 2px;
 }
 
+/* Scrollbars in palette. Colours only, so scrollbar width and layout stay native. */
+html {
+  scrollbar-color: rgba(201, 168, 118, 0.35) var(--background);
+}
+@supports not (scrollbar-color: auto) {
+  ::-webkit-scrollbar {
+    background: var(--background);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(201, 168, 118, 0.35);
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(201, 168, 118, 0.55);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   [data-enter] > *,
   .loop-step-1,
   .loop-step-2,
-  .loop-step-3 {
+  .loop-step-3,
+  [data-slot="tabs-content"] {
     animation: none;
+  }
+  .m-link::after {
+    transition: none;
   }
   .m-lift, .m-zoom img, .m-press {
     transition: none;
+  }
+  .m-lift:hover,
+  .m-zoom:hover img,
+  .m-press:hover,
+  .m-press:active {
+    transform: none;
   }
 }
