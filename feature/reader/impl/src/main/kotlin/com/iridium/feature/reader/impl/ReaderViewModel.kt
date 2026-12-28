@@ -11,7 +11,9 @@ import com.iridium.core.common.safeCatching
 import com.iridium.core.data.LocatorStrings
 import com.iridium.core.data.BookOpener
 import com.iridium.core.data.BooksRepository
+import com.iridium.core.data.NarrationTextSource
 import com.iridium.core.data.OpenResult
+import com.iridium.core.tts.SpeechEngine
 import com.iridium.core.datastore.ApplicationScope
 import com.iridium.core.datastore.IridiumPreferencesDataSource
 import com.iridium.core.model.Book
@@ -67,6 +69,8 @@ class ReaderViewModel @Inject constructor(
     private val preferences: IridiumPreferencesDataSource,
     private val opener: BookOpener,
     private val dictionaryLookup: DictionaryLookup,
+    private val speechEngine: SpeechEngine,
+    private val narrationTextSource: NarrationTextSource,
     private val store: ReaderSessionStore,
     @ApplicationScope private val appScope: CoroutineScope,
 ) : ViewModel() {
@@ -77,6 +81,17 @@ class ReaderViewModel @Inject constructor(
     private val chrome = ReaderChromeController(viewModelScope)
     private val dictionary = ReaderDictionaryController(viewModelScope, dictionaryLookup, store)
     private val positions = ReaderPositionTracker(store, clock)
+    private val narration = ReaderNarrationController(
+        scope = viewModelScope,
+        store = store,
+        positions = positions,
+        speechEngine = speechEngine,
+        narrationTextSource = narrationTextSource,
+        // Provider lambdas read the ViewModel's cached flows (declared below)
+        // only when invoked, so no DataStore round trip on the tap path.
+        bookProvider = { currentBook.value },
+        prefsProvider = { prefsFlow.value },
+    )
     private val prefsApplier = ReaderPrefsController(
         scope = viewModelScope,
         preferences = preferences,
@@ -125,6 +140,13 @@ class ReaderViewModel @Inject constructor(
     val sessionReady: StateFlow<Boolean> = store.sessionReady
 
     private val book: Flow<Book?> = repository.observeBook(bookId)
+
+    /** Cached book for narration taps, which must not suspend on the DB. */
+    private val currentBook: StateFlow<Book?> = book.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.Eagerly,
+        initialValue = null,
+    )
     /**
      * TOC arrives as an immutable snapshot that only changes when
      * the underlying rows do. The outer uiState combine re-evaluates on every
@@ -168,12 +190,23 @@ class ReaderViewModel @Inject constructor(
     private val attachState: Flow<AttachState> =
         combine(navigatorAttached, pageLoaded, ::AttachState)
 
+    /** Read-aloud playback bundle for the top bar. */
+    private data class ReaderNarrationBundle(
+        val playing: Boolean,
+        val voiceMissing: Boolean,
+    )
+
+    private val narrationBundle: Flow<ReaderNarrationBundle> = narration.ui
+        .map { ReaderNarrationBundle(it.playing, it.voiceMissing) }
+        .distinctUntilChanged()
+
     /** Navigation/session bundle. */
     private data class ReaderNavBundle(
         val attach: AttachState,
         val openFailed: Boolean,
         val progression: Float,
         val openFileMissing: Boolean,
+        val narration: ReaderNarrationBundle,
     )
 
     private val content: Flow<ReaderContent> =
@@ -186,7 +219,7 @@ class ReaderViewModel @Inject constructor(
     private val navBundle: Flow<ReaderNavBundle> =
         combine(
             attachState, openFailed, progression,
-            openFileMissing, ::ReaderNavBundle,
+            openFileMissing, narrationBundle, ::ReaderNavBundle,
         )
 
     val uiState: StateFlow<ReaderUiState> = combine(
@@ -222,6 +255,8 @@ class ReaderViewModel @Inject constructor(
                     navigatorAttached = n.attach.attached,
                     contentReady = n.attach.pageLoaded,
                     themeSheetOpen = ch.themeSheetOpen,
+                    narrationPlaying = n.narration.playing,
+                    narrationVoiceMissing = n.narration.voiceMissing,
                 )
             }
         }
@@ -273,6 +308,13 @@ class ReaderViewModel @Inject constructor(
         // navigator settles, so hiding from it made the chrome vanish in the
         // middle of a tapping sequence.
         chrome.scheduleHide()
+        viewModelScope.launch {
+            // Read-aloud pins the chrome open while playing (scrub-style pin);
+            // pausing or stopping resumes the idle auto-hide.
+            narration.ui.map { it.playing }.distinctUntilChanged().collect { playing ->
+                if (playing) chrome.pinForScrub() else chrome.scheduleHide()
+            }
+        }
     }
 
     // UI actions
@@ -301,6 +343,7 @@ class ReaderViewModel @Inject constructor(
                 positions.seekTo(action.progression)
                 chrome.scheduleHide()
             }
+            ReaderAction.ToggleNarration -> narration.toggle()
             is ReaderAction.ScrubStarted -> chrome.pinForScrub()
             is ReaderAction.ScrubFinished -> {
                 positions.seekTo(action.progression)
@@ -730,6 +773,7 @@ class ReaderViewModel @Inject constructor(
     override fun onCleared() {
         endFirstPageTrace()
         keyInterceptor.clear()
+        narration.stop()
         if (store.bookId == bookId) {
             // Flush the latest locator before closing in the application
             // scope: viewModelScope is already cancelled here (even

@@ -219,6 +219,16 @@ internal fun ReaderScreen(
     val activity = context.findActivity()
     val haptics = rememberIridiumHaptics()
 
+    // Read-aloud tapped with no voice installed: say where the fix lives.
+    // Keyed on the flag itself so each failed tap re-shows the message.
+    LaunchedEffect(state.narrationVoiceMissing) {
+        if (state.narrationVoiceMissing && !state.narrationPlaying) {
+            snackbarHost.showSnackbar(
+                context.getString(R.string.reader_action_read_aloud_voice_missing),
+            )
+        }
+    }
+
     // Full-page cross-slide page turn: the outgoing page and the incoming page
     // move together one screen width — leftward for a forward turn, rightward
     // back. The incoming page is the live navigator, started fully off-screen
@@ -437,6 +447,7 @@ internal fun ReaderScreen(
                     contentColor = Color(resolvedColors.second),
                     onBackClick = onBackClick,
                     onAction = onAction,
+                    narrationPlaying = state.narrationPlaying,
                     // Full-bleed to the top: the bar's surface paints behind
                     // the status bar/cutout so the chrome reads as one piece,
                     // and the bar's own inset pads its content. Adding outer

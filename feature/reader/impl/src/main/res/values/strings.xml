@@ -56,6 +56,9 @@
     <string name="reader_open_failed_back">Back to library</string>
     <string name="reader_action_back">Back</string>
     <string name="reader_action_settings">Reading settings</string>
+    <string name="reader_action_read_aloud_start">Start read aloud</string>
+    <string name="reader_action_read_aloud_pause">Pause read aloud</string>
+    <string name="reader_action_read_aloud_voice_missing">Download the voice in Settings to enable read aloud</string>
     <string name="reader_content_unavailable">Couldn\'t load part of this book</string>
     <string name="reader_unavailable">Reader unavailable</string>
     <string name="reader_dictionary_copy">Copy</string>

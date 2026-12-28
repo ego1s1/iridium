@@ -68,6 +68,16 @@ internal class ReaderPositionTracker(
         return lastChapterTitle
     }
 
+    /** Fixed page index range for [href]'s chapter, or null when unknown. */
+    fun chapterIndexRange(href: String): IntRange? {
+        val indices = indicesByChapter[normalizeHref(href)] ?: return null
+        if (indices.isEmpty()) return null
+        return indices.first()..indices.last()
+    }
+
+    /** Total fixed book-wide page count (0 before the table loads). */
+    fun totalPositionCount(): Int = positionsCache.size
+
     fun markProgrammaticNav() {
         lastProgrammaticNavMs = clock.uptimeNow()
     }

@@ -1,5 +1,11 @@
 package com.iridium.feature.reader.impl
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -14,6 +20,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import com.iridium.core.designsystem.IridiumIconButton
 import com.iridium.core.designsystem.IridiumIcons
+import com.iridium.core.designsystem.IridiumMotion
 
 /**
  * Opaque top bar: title + quick actions.
@@ -32,6 +39,7 @@ internal fun ReaderTopBar(
     contentColor: Color,
     onBackClick: () -> Unit,
     onAction: (ReaderAction) -> Unit,
+    narrationPlaying: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     // Opaque surface: no blur means text must not show through.
@@ -62,6 +70,29 @@ internal fun ReaderTopBar(
             }
         },
         actions = {
+            IridiumIconButton(onClick = { onAction(ReaderAction.ToggleNarration) }) {
+                AnimatedContent(
+                    targetState = narrationPlaying,
+                    transitionSpec = {
+                        (fadeIn(IridiumMotion.defaultEffectsSpec()) +
+                            scaleIn(IridiumMotion.defaultSpatialSpec(), initialScale = 0.6f)) togetherWith
+                            (fadeOut(IridiumMotion.defaultEffectsSpec()) +
+                                scaleOut(IridiumMotion.defaultSpatialSpec(), targetScale = 0.6f))
+                    },
+                    label = "narrationPlayPause",
+                ) { playing ->
+                    Icon(
+                        imageVector = if (playing) IridiumIcons.Pause else IridiumIcons.Play,
+                        contentDescription = stringResource(
+                            if (playing) {
+                                R.string.reader_action_read_aloud_pause
+                            } else {
+                                R.string.reader_action_read_aloud_start
+                            },
+                        ),
+                    )
+                }
+            }
             IridiumIconButton(onClick = { onAction(ReaderAction.OpenToc) }) {
                 Icon(IridiumIcons.List, contentDescription = stringResource(R.string.reader_toc_title))
             }

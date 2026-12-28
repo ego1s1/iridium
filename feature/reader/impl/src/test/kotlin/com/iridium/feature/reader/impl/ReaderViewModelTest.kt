@@ -60,6 +60,8 @@ class ReaderViewModelTest {
             preferences = preferences,
             opener = opener,
             dictionaryLookup = FakeDictionaryLookup(),
+            speechEngine = FakeSpeechEngine(),
+            narrationTextSource = testNarrationTextSource(),
             store = store,
             appScope = appScope,
         )
@@ -82,6 +84,8 @@ class ReaderViewModelTest {
             preferences = preferences,
             opener = opener,
             dictionaryLookup = FakeDictionaryLookup(),
+            speechEngine = FakeSpeechEngine(),
+            narrationTextSource = testNarrationTextSource(),
             store = store,
             appScope = appScope,
         )
@@ -102,6 +106,8 @@ class ReaderViewModelTest {
             preferences = preferences,
             opener = opener,
             dictionaryLookup = FakeDictionaryLookup(),
+            speechEngine = FakeSpeechEngine(),
+            narrationTextSource = testNarrationTextSource(),
             store = store,
             appScope = appScope,
         )
