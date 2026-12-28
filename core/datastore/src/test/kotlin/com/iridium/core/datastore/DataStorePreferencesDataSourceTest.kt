@@ -188,10 +188,8 @@ class DataStorePreferencesDataSourceTest {
 
     @Test
     fun `legacy grid columns normalise to the default`() = runTest {
-        // 0 was the old "auto" value (which resolved to two columns) and 5/6
-        // were offered before the picker was reduced to 2..4. Either value
-        // would leave the grid on GridCells.Fixed(0) or an unselectable mode.
-        for (legacy in listOf(0, 1, 5, 6)) {
+        assertEquals(0, source.libraryDisplay.first().gridColumns)
+        for (legacy in listOf(1, 5, 6)) {
             dataStore.updateData { prefs ->
                 prefs.toMutablePreferences().apply {
                     this[androidx.datastore.preferences.core.intPreferencesKey("library_grid_columns")] =
@@ -199,8 +197,8 @@ class DataStorePreferencesDataSourceTest {
                 }.toPreferences()
             }
             assertEquals(
-                "columns $legacy should read back as 2",
-                2,
+                "columns $legacy should read back as automatic",
+                0,
                 source.libraryDisplay.first().gridColumns,
             )
         }
@@ -208,7 +206,7 @@ class DataStorePreferencesDataSourceTest {
 
     @Test
     fun `supported grid columns survive a round-trip`() = runTest {
-        for (columns in listOf(2, 3, 4)) {
+        for (columns in listOf(2, 3, 4, 0)) {
             source.updateLibraryDisplay { it.copy(gridColumns = columns) }
             assertEquals(columns, source.libraryDisplay.first().gridColumns)
         }

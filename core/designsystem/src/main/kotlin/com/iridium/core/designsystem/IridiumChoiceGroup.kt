@@ -51,6 +51,7 @@ fun IridiumChoiceGroup(
     modifier: Modifier = Modifier,
     testTagFor: (String) -> String = { it },
     fillWidth: Boolean = true,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
     val haptics = rememberIridiumHaptics()
     Row(
@@ -58,8 +59,9 @@ fun IridiumChoiceGroup(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .then(if (!fillWidth) Modifier.horizontalScroll(rememberScrollState()) else Modifier),
+            .heightIn(min = 48.dp)
+            .then(if (!fillWidth) Modifier.horizontalScroll(rememberScrollState()) else Modifier)
+            .padding(contentPadding),
     ) {
         options.forEachIndexed { index, option ->
             val selected = index == selectedIndex

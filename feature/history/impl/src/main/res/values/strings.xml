@@ -1,9 +1,11 @@
 <resources>
     <string name="stats_title">Stats</string>
-    <string name="stats_empty_title">No reading stats yet</string>
+    <string name="stats_empty_title">Reading stats unlock as you read</string>
     <string name="history_progress">%1$d%% read</string>
 
-    <string name="history_stats_empty">Books you read will build your stats here.</string>
+    <string name="history_stats_empty">Open a book to start filling in your reading time, streak, and daily activity.</string>
+    <string name="history_stats_locked_placeholder">—</string>
+    <string name="history_stats_streak_locked">Longest streak appears once you start reading</string>
     <string name="history_stats_segments">Segments read</string>
     <string name="history_stats_finished">Books finished</string>
     <string name="history_stats_activity">Activity</string>

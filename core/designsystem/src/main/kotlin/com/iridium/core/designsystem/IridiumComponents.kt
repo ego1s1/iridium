@@ -109,7 +109,6 @@ fun IridiumLinkedFolderCard(
     modifier: Modifier = Modifier,
     removeModifier: Modifier = Modifier,
 ) {
-    val haptics = rememberIridiumHaptics()
     Surface(
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -165,9 +164,11 @@ fun IridiumSettingSwitch(
     val haptics = rememberIridiumHaptics()
     Row(
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
         modifier = modifier
             .fillMaxWidth()
             .sizeIn(minHeight = 56.dp)
+            .padding(vertical = 4.dp)
             .toggleable(
                 value = checked,
                 enabled = enabled,
@@ -182,7 +183,7 @@ fun IridiumSettingSwitch(
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(48.dp)
+                    .size(40.dp)
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.secondaryContainer),
             ) {
@@ -190,13 +191,13 @@ fun IridiumSettingSwitch(
                     imageVector = icon,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.size(20.dp),
                 )
             }
         }
         Column(
-            modifier = Modifier
-                .weight(1f)
-                .padding(start = if (icon != null) 16.dp else 0.dp),
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(
                 text = title,

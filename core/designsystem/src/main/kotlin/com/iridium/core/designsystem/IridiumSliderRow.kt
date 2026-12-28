@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -62,6 +63,7 @@ fun IridiumSliderRow(
     valueText: String? = null,
     onValueChangeFinished: () -> Unit = {},
     interactionSource: MutableInteractionSource? = null,
+    expressiveTrack: Boolean = true,
 ) {
     val haptics = rememberIridiumHaptics()
     val source = interactionSource ?: remember { MutableInteractionSource() }
@@ -101,8 +103,16 @@ fun IridiumSliderRow(
             if (valueText != null) {
                 Text(
                     text = valueText,
-                    style = IridiumEmphasized.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    style = if (expressiveTrack) {
+                        IridiumEmphasized.bodyMedium
+                    } else {
+                        MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum")
+                    },
+                    color = if (expressiveTrack) {
+                        MaterialTheme.colorScheme.onSurface
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
                 )
             }
         }
@@ -122,15 +132,21 @@ fun IridiumSliderRow(
             },
             interactionSource = source,
             thumb = { sliderState ->
-                IridiumSquigglySliderThumb(
-                    sliderState = sliderState,
-                    interactionSource = source,
-                )
+                if (expressiveTrack) {
+                    IridiumSquigglySliderThumb(
+                        sliderState = sliderState,
+                        interactionSource = source,
+                    )
+                } else {
+                    SliderDefaults.Thumb(interactionSource = source)
+                }
             },
             track = { sliderState ->
-                IridiumSquigglyTrack(
-                    sliderState = sliderState,
-                )
+                if (expressiveTrack) {
+                    IridiumSquigglyTrack(sliderState = sliderState)
+                } else {
+                    SliderDefaults.Track(sliderState = sliderState)
+                }
             },
             modifier = Modifier.fillMaxWidth(),
         )

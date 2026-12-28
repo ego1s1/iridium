@@ -6,6 +6,7 @@ import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -60,6 +61,7 @@ internal fun MainNavigator(
     selectedTab: Int,
     onSelectTab: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    compact: Boolean = false,
     scrollBehavior: FloatingToolbarScrollBehavior = FloatingToolbarDefaults.exitAlwaysScrollBehavior(
         FloatingToolbarExitDirection.Bottom,
     ),
@@ -85,7 +87,10 @@ internal fun MainNavigator(
         colors = FloatingToolbarDefaults.standardFloatingToolbarColors(
             toolbarContainerColor = surfaceContainerHigh,
         ),
-        modifier = modifier.testTag(MainTestTags.Navigator),
+        contentPadding = if (compact) PaddingValues(5.dp) else FloatingToolbarDefaults.ContentPadding,
+        modifier = modifier
+            .then(if (compact) Modifier.height(62.dp) else Modifier)
+            .testTag(MainTestTags.Navigator),
     ) {
         NavDestination(
             selected = selectedTab == 0,
@@ -96,6 +101,7 @@ internal fun MainNavigator(
             testTag = MainTestTags.LibraryTab,
             colors = toggleButtonColors,
             expandSpec = navExpandSpec,
+            compact = compact,
         )
         NavDestination(
             selected = selectedTab == 1,
@@ -106,6 +112,7 @@ internal fun MainNavigator(
             testTag = MainTestTags.StatsTab,
             colors = toggleButtonColors,
             expandSpec = navExpandSpec,
+            compact = compact,
         )
         NavDestination(
             selected = selectedTab == 2,
@@ -116,6 +123,7 @@ internal fun MainNavigator(
             testTag = MainTestTags.SettingsTab,
             colors = toggleButtonColors,
             expandSpec = navExpandSpec,
+            compact = compact,
         )
     }
 }
@@ -150,6 +158,7 @@ private fun NavDestination(
     testTag: String,
     colors: ToggleButtonColors,
     expandSpec: () -> FiniteAnimationSpec<IntSize>,
+    compact: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val haptics = rememberIridiumHaptics()
@@ -166,21 +175,39 @@ private fun NavDestination(
             },
             colors = colors,
             shapes = ToggleButtonDefaults.shapes(CircleShape, CircleShape, CircleShape),
+            contentPadding = if (compact) {
+                PaddingValues(0.dp)
+            } else {
+                ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight)
+            },
             modifier = modifier
-                .height(56.dp)
+                .then(if (compact) Modifier.size(52.dp) else Modifier.height(60.dp))
                 .testTag(testTag)
                 .semantics { this.selected = selected },
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Crossfade(targetState = selected, label = "navIcon") { isSelected ->
+                val expressive = LocalExpressiveMotionEnabled.current
+                Crossfade(
+                    targetState = selected,
+                    animationSpec = if (expressive) IridiumMotion.defaultEffectsSpec() else IridiumMotion.calmFadeSpec(),
+                    label = "navIcon",
+                ) { isSelected ->
                     if (isSelected) {
-                        Icon(filledIcon, contentDescription = label)
+                        Icon(
+                            filledIcon,
+                            contentDescription = label,
+                            modifier = Modifier.size(26.dp),
+                        )
                     } else {
-                        Icon(outlinedIcon, contentDescription = label)
+                        Icon(
+                            outlinedIcon,
+                            contentDescription = label,
+                            modifier = Modifier.size(26.dp),
+                        )
                     }
                 }
                 AnimatedVisibility(
-                    visible = selected,
+                    visible = selected && !compact,
                     enter = expandHorizontally(animationSpec = expandSpec()),
                     exit = shrinkHorizontally(animationSpec = expandSpec()),
                 ) {
@@ -199,14 +226,16 @@ private fun NavDestination(
     }
 }
 
-/** Standalone resume action: a 56dp circle riding beside the navigator. */
+/** Standalone resume action beside the navigator. */
 @Composable
 internal fun ResumeButton(
     title: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    compact: Boolean = false,
 ) {
     val haptics = rememberIridiumHaptics()
+    val buttonSize = if (compact) 52.dp else 60.dp
     Surface(
         onClick = {
             haptics(IridiumHaptic.PrimaryAction)
@@ -218,17 +247,17 @@ internal fun ResumeButton(
         tonalElevation = 0.dp,
         shadowElevation = 3.dp,
         modifier = modifier
-            .size(56.dp)
+            .size(buttonSize)
             .testTag(MainTestTags.ResumeAction),
     ) {
         Box(
             contentAlignment = Alignment.Center,
-            modifier = Modifier.size(56.dp),
+            modifier = Modifier.size(buttonSize),
         ) {
             Icon(
                 imageVector = IridiumIcons.Play,
                 contentDescription = stringResource(R.string.main_resume_action, title),
-                modifier = Modifier.size(24.dp),
+                modifier = Modifier.size(26.dp),
             )
         }
     }

@@ -53,18 +53,18 @@ class SettingsScreenTest {
         composeTestRule.onNodeWithText("Motion").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithText("Library").performScrollTo().assertIsDisplayed()
 
-        // Reading section with squiggly slider rows
+        // Reading section with slider values
         composeTestRule.onNodeWithText("Reading").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithText("Font size").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithText("100%").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithText("Margins").performScrollTo().assertIsDisplayed()
-        composeTestRule.onNodeWithText("1.0x").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText("1.0×").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithText("Line height").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithText("1.40").performScrollTo().assertIsDisplayed()
 
         // Modular Storage section
         composeTestRule.onNodeWithText("Storage").performScrollTo().assertIsDisplayed()
-        composeTestRule.onNodeWithText("Your library").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText("Link a folder").performScrollTo().assertIsDisplayed()
 
         // About section
         composeTestRule.onNodeWithText("About").performScrollTo().assertIsDisplayed()
@@ -169,7 +169,7 @@ class SettingsScreenTest {
         composeTestRule.onNodeWithText("Offline EPUB reader").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithText("Version 1.0.0-test").performScrollTo().assertIsDisplayed()
 
-        composeTestRule.onNodeWithText("Repository owner").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText("Repository owner", substring = true).performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithText("Priyanshu Sharma")
             .performScrollTo()
             .assertIsDisplayed()

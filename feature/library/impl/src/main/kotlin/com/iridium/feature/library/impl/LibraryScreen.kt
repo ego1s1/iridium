@@ -8,6 +8,7 @@ import com.iridium.core.designsystem.IridiumMotion
 import com.iridium.core.designsystem.LocalExpressiveMotionEnabled
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -52,15 +53,17 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.iridium.core.data.ContentHit
 import com.iridium.core.designsystem.IridiumCollapsingTopBar
+import com.iridium.core.designsystem.IridiumContentWell
 import com.iridium.core.designsystem.IridiumEmphasized
 import com.iridium.core.designsystem.IridiumEmptyState
+import com.iridium.core.designsystem.IridiumIcons
 import com.iridium.core.designsystem.IridiumProgressBar
 import com.iridium.core.designsystem.prefetchBookCover
 import com.iridium.core.designsystem.rememberLinkedFolderPicker
-import com.iridium.core.designsystem.IridiumIcons
-import com.iridium.core.data.ContentHit
 import com.iridium.core.model.Book
+import com.iridium.core.model.LibraryDisplay
 import com.iridium.core.model.LibraryDisplayMode
 import kotlinx.coroutines.flow.distinctUntilChanged
 
@@ -201,16 +204,18 @@ internal fun LibraryScreen(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
     ) { padding ->
         Surface(Modifier.fillMaxSize().padding(padding)) {
-            LibraryContent(
-                state = uiState,
-                hasStorageAccess = hasStorageAccess,
-                onGrantAccess = onGrantAccess,
-                onAction = onAction,
-                onReadClick = launchRead,
-                onDetailsClick = onDetailsClick,
-                onOpenChapter = onOpenChapter,
-                launchingId = launchingId,
-            )
+            IridiumContentWell {
+                LibraryContent(
+                    state = uiState,
+                    hasStorageAccess = hasStorageAccess,
+                    onGrantAccess = onGrantAccess,
+                    onAction = onAction,
+                    onReadClick = launchRead,
+                    onDetailsClick = onDetailsClick,
+                    onOpenChapter = onOpenChapter,
+                    launchingId = launchingId,
+                )
+            }
             if (uiState.filterOpen) {
                 LibrarySortFilterSheet(
                     display = uiState.display,
@@ -324,16 +329,26 @@ private fun LibraryContent(
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
-            Box(
+            BoxWithConstraints(
                 modifier = Modifier.weight(1f).fillMaxSize(),
             ) {
+                val horizontalPadding = when {
+                    maxWidth >= 640.dp -> 24.dp
+                    maxWidth >= 400.dp -> 20.dp
+                    else -> 16.dp
+                }
+                val gridSpacing = when {
+                    maxWidth >= 640.dp -> 16.dp
+                    maxWidth >= 400.dp -> 14.dp
+                    else -> 12.dp
+                }
                 if (books.isEmpty()) {
                     if (state.ready) {
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .padding(top = 76.dp)
-                                .padding(horizontal = 12.dp),
+                                .padding(horizontal = horizontalPadding),
                         ) {
                             LibraryEmptyState(
                                 searching = query.text.isNotBlank(),
@@ -347,24 +362,39 @@ private fun LibraryContent(
                     }
                 } else {
                     val display = state.display
-                    val listMode = display.displayMode == LibraryDisplayMode.LIST
+                    val columns = LibraryDisplay.normalizeGridColumns(display.gridColumns)
+                    val adaptiveMinSize = when (display.displayMode) {
+                        LibraryDisplayMode.COVER_ONLY -> when {
+                            maxWidth >= 640.dp -> 148.dp
+                            maxWidth >= 400.dp -> 124.dp
+                            else -> 108.dp
+                        }
+                        LibraryDisplayMode.COMFORTABLE -> when {
+                            maxWidth >= 640.dp -> 184.dp
+                            maxWidth >= 400.dp -> 168.dp
+                            else -> 152.dp
+                        }
+                        else -> when {
+                            maxWidth >= 640.dp -> 156.dp
+                            maxWidth >= 400.dp -> 136.dp
+                            else -> 116.dp
+                        }
+                    }
                     LazyVerticalGrid(
-                        columns = if (listMode) {
-                            GridCells.Fixed(1)
-                        } else {
-                            // Fixed 2..4: the adaptive branch silently grew
-                            // past four columns on wide screens.
-                            GridCells.Fixed(display.gridColumns.coerceIn(2, 4))
+                        columns = when {
+                            display.displayMode == LibraryDisplayMode.LIST -> GridCells.Fixed(1)
+                            columns == LibraryDisplay.AUTO_GRID_COLUMNS -> GridCells.Adaptive(minSize = adaptiveMinSize)
+                            else -> GridCells.Fixed(columns)
                         },
                         state = gridState,
                         contentPadding = PaddingValues(
-                            start = 12.dp,
+                            start = horizontalPadding,
                             top = 76.dp,
-                            end = 12.dp,
+                            end = horizontalPadding,
                             bottom = 176.dp,
                         ),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(gridSpacing),
+                        horizontalArrangement = Arrangement.spacedBy(gridSpacing),
                         modifier = Modifier.fillMaxSize().testTag(LibraryTestTags.Grid),
                     ) {
                         // Full-text matches sit above the shelf results: when the
@@ -391,6 +421,7 @@ private fun LibraryContent(
                             items(
                                 contentHits,
                                 key = { "${it.bookId}#${it.href}" },
+                                span = { GridItemSpan(maxLineSpan) },
                                 contentType = { "hit" },
                             ) { hit ->
                                 ContentHitRow(

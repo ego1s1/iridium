@@ -169,6 +169,7 @@ internal fun MainScreen(
     ) { padding ->
         BoxWithConstraints(Modifier.fillMaxSize().padding(padding)) {
             val useRail = maxWidth >= 600.dp
+            val compactNavigation = maxWidth < 400.dp || maxHeight < 480.dp
             Row(Modifier.fillMaxSize()) {
                 if (useRail) {
                     NavigationRail(
@@ -255,7 +256,7 @@ internal fun MainScreen(
                     if (!useRail) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(if (compactNavigation) 8.dp else 12.dp),
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
                                 .windowInsetsPadding(
@@ -263,11 +264,12 @@ internal fun MainScreen(
                                         .only(WindowInsetsSides.Bottom)
                                         .union(WindowInsets.displayCutout.only(WindowInsetsSides.Bottom)),
                                 )
-                                .padding(bottom = 16.dp),
+                                .padding(bottom = if (compactNavigation) 8.dp else 16.dp),
                         ) {
                             MainNavigator(
                                 selectedTab = selectedTab,
                                 onSelectTab = { selectedTab = it },
+                                compact = compactNavigation,
                             )
                             AnimatedVisibility(
                                 visible = resume != null,
@@ -290,6 +292,7 @@ internal fun MainScreen(
                                     ResumeButton(
                                         title = target.title,
                                         onClick = { onReadClick(target.id) },
+                                        compact = compactNavigation,
                                     )
                                 }
                             }
