@@ -5,6 +5,10 @@ data class NarrationSegment(
     val chapterHref: String,
     val indexInChapter: Int,
     val text: String,
+    /** Zero-based index of this segment's first word within its chapter. */
+    val startWordIndex: Int,
+    /** Number of whitespace-separated words in [text]. */
+    val wordCount: Int,
 )
 
 /** One chapter of plain text prepared for narration. */

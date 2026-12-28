@@ -93,6 +93,42 @@ class NarrationChunkerTest {
     }
 
     @Test
+    fun `word offsets tile a mixed multi-paragraph chapter exactly once`() {
+        val longParagraph = "word ".repeat(200).trim() + "."
+        val plainText = "Alpha beta gamma. Delta epsilon.\n\n$longParagraph\n\n\nFinal short paragraph here."
+        val segments = NarrationChunker.chunk(chapter(plainText))
+
+        assertTrue(segments.size > 2)
+        val totalWords = plainText.split(Regex("\\s+")).count { it.isNotEmpty() }
+        assertEquals(totalWords, segments.sumOf { it.wordCount })
+
+        var expectedStart = 0
+        for (segment in segments) {
+            assertEquals(expectedStart, segment.startWordIndex)
+            assertEquals(
+                segment.text.split(Regex("\\s+")).count { it.isNotEmpty() },
+                segment.wordCount,
+            )
+            expectedStart += segment.wordCount
+        }
+        assertEquals(totalWords, expectedStart)
+
+        val expected = "Alpha beta gamma. Delta epsilon. $longParagraph Final short paragraph here."
+        assertEquals(expected, segments.joinToString(" ") { it.text })
+    }
+
+    @Test
+    fun `word offsets are cumulative across paragraphs`() {
+        val segments = NarrationChunker.chunk(
+            chapter("One two three. Four five.\nSix seven.\n\nEight nine ten eleven."),
+        )
+        assertEquals(
+            listOf(0 to 5, 5 to 2, 7 to 4),
+            segments.map { it.startWordIndex to it.wordCount },
+        )
+    }
+
+    @Test
     fun `segment indices are sequential and chapter segments match the chunker`() {
         val chapter = chapter("First one.\nSecond one.\nThird one.")
         val segments = chapter.segments

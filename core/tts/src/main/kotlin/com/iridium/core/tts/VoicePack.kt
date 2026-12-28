@@ -41,13 +41,13 @@ object VoicePacks {
         ),
         VoicePack(
             id = "kokoro-en-int8",
-            displayName = "English, int8",
+            displayName = "English, int8, 11 voices",
             engine = EngineKind.KOKORO,
             languageTag = "en",
             sampleRateHz = 24000,
-            downloadSizeBytes = 142_000_000L,
+            downloadSizeBytes = 103_248_205L,
             licenseName = "Apache-2.0",
-            sha256 = null,
+            sha256 = "c9f0dd393615805b0bab050c340834d5e732aec91c0e860cd30e982c08bd",
         ),
         VoicePack(
             id = "kitten-nano-en-int8",

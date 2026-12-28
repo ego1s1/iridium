@@ -32,7 +32,7 @@ class VoicePacksTest {
     fun `curated packs carry the listed sizes and rates`() {
         assertEquals(21_100_000L, VoicePacks.byId("piper-en-us-ljspeech-int8")?.downloadSizeBytes)
         assertEquals(22050, VoicePacks.byId("piper-en-us-ljspeech-int8")?.sampleRateHz)
-        assertEquals(142_000_000L, VoicePacks.byId("kokoro-en-int8")?.downloadSizeBytes)
+        assertEquals(103_248_205L, VoicePacks.byId("kokoro-en-int8")?.downloadSizeBytes)
         assertEquals(24000, VoicePacks.byId("kokoro-en-int8")?.sampleRateHz)
         assertEquals(27_600_000L, VoicePacks.byId("kitten-nano-en-int8")?.downloadSizeBytes)
         assertEquals(24000, VoicePacks.byId("kitten-nano-en-int8")?.sampleRateHz)

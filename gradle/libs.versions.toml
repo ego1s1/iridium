@@ -49,6 +49,7 @@ playServicesAuth = "21.6.0"
 googleApiClientAndroid = "2.9.1"
 googleHttpClientGson = "2.2.0"
 googleApiServicesDrive = "v3-rev20260916-2.0.0"
+commonsCompress = "1.27.1"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -129,6 +130,8 @@ kotlin-gradlePlugin = { group = "org.jetbrains.kotlin", name = "kotlin-gradle-pl
 ksp-gradlePlugin = { group = "com.google.devtools.ksp", name = "com.google.devtools.ksp.gradle.plugin", version.ref = "ksp" }
 hilt-gradlePlugin = { group = "com.google.dagger.hilt.android", name = "com.google.dagger.hilt.android.gradle.plugin", version.ref = "hilt" }
 javapoet = { group = "com.squareup", name = "javapoet", version.ref = "javapoet" }
+# Voice model archive extraction (tar.bz2) for downloadable read-aloud voices
+commons-compress = { group = "org.apache.commons", name = "commons-compress", version.ref = "commonsCompress" }
 
 [bundles]
 test-common = ["junit", "kotlinx-coroutines-test", "robolectric", "androidx-test-core"]

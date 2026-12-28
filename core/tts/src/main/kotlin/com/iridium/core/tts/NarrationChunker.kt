@@ -19,10 +19,26 @@ object NarrationChunker {
             }
             texts.addAll(mergeShort(pieces))
         }
-        return texts.mapIndexed { index, text ->
-            NarrationSegment(chapterHref = chapter.href, indexInChapter = index, text = text)
+        val segments = mutableListOf<NarrationSegment>()
+        var nextWordIndex = 0
+        texts.forEachIndexed { index, text ->
+            val wordCount = countWords(text)
+            segments.add(
+                NarrationSegment(
+                    chapterHref = chapter.href,
+                    indexInChapter = index,
+                    text = text,
+                    startWordIndex = nextWordIndex,
+                    wordCount = wordCount,
+                ),
+            )
+            nextWordIndex += wordCount
         }
+        return segments
     }
+
+    private fun countWords(text: String): Int =
+        text.split(WHITESPACE_RUN).count { it.isNotEmpty() }
 
     private fun splitSentences(paragraph: String): List<String> {
         val sentences = mutableListOf<String>()
