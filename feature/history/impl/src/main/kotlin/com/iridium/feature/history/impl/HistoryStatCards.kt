@@ -35,41 +35,65 @@ import com.iridium.core.designsystem.IridiumEnter
 import com.iridium.core.designsystem.IridiumEnterKind
 import com.iridium.core.designsystem.LocalAppFonts
 
-/** Spotlight hero card for estimated reading time (the reference §3.4 primary hero). */
+/** Spotlight hero card for estimated reading time. */
 @Composable
 internal fun ReadingTimeHeroCard(
     durationMs: Long,
     modifier: Modifier = Modifier,
+    locked: Boolean = false,
 ) {
     Surface(
         shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.primaryContainer,
-        tonalElevation = 2.dp,
+        color = if (locked) {
+            MaterialTheme.colorScheme.surfaceContainerLow
+        } else {
+            MaterialTheme.colorScheme.primaryContainer
+        },
+        tonalElevation = if (locked) 0.dp else 2.dp,
         modifier = modifier,
     ) {
+        val contentColor = if (locked) {
+            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
+        } else {
+            MaterialTheme.colorScheme.onPrimaryContainer
+        }
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(vertical = 24.dp, horizontal = 20.dp),
         ) {
-            val numberEnter = IridiumEnter.enter(IridiumEnterKind.FADE_THROUGH)
-            val numberExit = IridiumEnter.exit(IridiumEnterKind.FADE_THROUGH)
-            AnimatedContent(
-                targetState = durationMs,
-                transitionSpec = { numberEnter togetherWith numberExit },
-                label = "heroReadingTime",
-            ) { current ->
-                HeroDurationText(
-                    durationMs = current,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+            if (locked) {
+                Text(
+                    text = stringResource(R.string.history_stats_locked_placeholder),
+                    style = MaterialTheme.typography.displayLarge.copy(
+                        fontFamily = LocalAppFonts.current.displayFlex,
+                        fontWeight = FontWeight.Black,
+                    ),
+                    color = contentColor,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
                     modifier = Modifier.fillMaxWidth(),
                 )
+            } else {
+                val numberEnter = IridiumEnter.enter(IridiumEnterKind.FADE_THROUGH)
+                val numberExit = IridiumEnter.exit(IridiumEnterKind.FADE_THROUGH)
+                AnimatedContent(
+                    targetState = durationMs,
+                    transitionSpec = { numberEnter togetherWith numberExit },
+                    label = "heroReadingTime",
+                ) { current ->
+                    HeroDurationText(
+                        durationMs = current,
+                        color = contentColor,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
             }
             Text(
                 text = stringResource(R.string.history_stats_time_estimated),
                 style = IridiumEmphasized.labelLarge,
-                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
+                color = contentColor.copy(alpha = if (locked) 0.85f else 0.8f),
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .fillMaxWidth()
@@ -88,11 +112,12 @@ internal fun CompanionStatCard(
     containerColor: Color,
     contentColor: Color,
     modifier: Modifier = Modifier,
+    locked: Boolean = false,
 ) {
     Surface(
         shape = MaterialTheme.shapes.extraLarge,
         color = containerColor,
-        tonalElevation = 2.dp,
+        tonalElevation = if (locked) 0.dp else 2.dp,
         modifier = modifier,
     ) {
         Column(
@@ -105,7 +130,7 @@ internal fun CompanionStatCard(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .size(36.dp)
-                    .background(contentColor.copy(alpha = 0.12f), shape = CircleShape),
+                    .background(contentColor.copy(alpha = if (locked) 0.08f else 0.12f), shape = CircleShape),
             ) {
                 Icon(
                     imageVector = icon,
@@ -115,15 +140,9 @@ internal fun CompanionStatCard(
                 )
             }
             Spacer(Modifier.height(12.dp))
-            val numberEnter = IridiumEnter.enter(IridiumEnterKind.FADE_THROUGH)
-            val numberExit = IridiumEnter.exit(IridiumEnterKind.FADE_THROUGH)
-            AnimatedContent(
-                targetState = value,
-                transitionSpec = { numberEnter togetherWith numberExit },
-                label = "companionValue",
-            ) { current ->
+            if (locked) {
                 Text(
-                    text = current,
+                    text = value,
                     style = MaterialTheme.typography.displayMedium.copy(
                         fontFamily = LocalAppFonts.current.displayFlexMedium,
                         fontWeight = FontWeight.ExtraBold,
@@ -133,6 +152,26 @@ internal fun CompanionStatCard(
                     maxLines = 1,
                     modifier = Modifier.fillMaxWidth(),
                 )
+            } else {
+                val numberEnter = IridiumEnter.enter(IridiumEnterKind.FADE_THROUGH)
+                val numberExit = IridiumEnter.exit(IridiumEnterKind.FADE_THROUGH)
+                AnimatedContent(
+                    targetState = value,
+                    transitionSpec = { numberEnter togetherWith numberExit },
+                    label = "companionValue",
+                ) { current ->
+                    Text(
+                        text = current,
+                        style = MaterialTheme.typography.displayMedium.copy(
+                            fontFamily = LocalAppFonts.current.displayFlexMedium,
+                            fontWeight = FontWeight.ExtraBold,
+                        ),
+                        color = contentColor,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
             }
             Text(
                 text = label,
@@ -144,20 +183,6 @@ internal fun CompanionStatCard(
                     .padding(top = 4.dp),
             )
         }
-    }
-}
-
-/** Compact hero duration: 2h 15m / 45m / 30s. */
-@Composable
-private fun formatHistoryDuration(durationMs: Long): String {
-    val totalSeconds = (durationMs.coerceAtLeast(0L) / 1000L)
-    val hours = totalSeconds / 3600L
-    val minutes = (totalSeconds % 3600L) / 60L
-    val seconds = totalSeconds % 60L
-    return when {
-        hours > 0 -> stringResource(R.string.history_duration_hours_minutes, hours, minutes)
-        minutes > 0 -> stringResource(R.string.history_duration_minutes, minutes)
-        else -> stringResource(R.string.history_duration_seconds, seconds)
     }
 }
 

@@ -14,13 +14,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
 /**
  * Unified Material 3 Expressive section header:
- * standardizes Level 2 hierarchy across all features.
- * Uses [IridiumEmphasized.titleLarge] with semantic heading.
+ * aligns with Settings and Stats section headings using a crisp primary-tinted
+ * [titleSmall] label flush with the content rail.
  */
 @Composable
 fun IridiumSectionHeader(
@@ -38,8 +39,8 @@ fun IridiumSectionHeader(
     ) {
         Text(
             text = title,
-            style = IridiumEmphasized.titleLarge,
-            color = MaterialTheme.colorScheme.onSurface,
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+            color = MaterialTheme.colorScheme.primary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier

@@ -1,8 +1,6 @@
 package com.iridium.feature.settings.impl
 
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -11,12 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
-import com.iridium.core.designsystem.IridiumChoiceGroup
-import com.iridium.core.designsystem.IridiumChoiceOption
-import com.iridium.core.designsystem.IridiumEmphasized
 import com.iridium.core.designsystem.IridiumIcons
-import com.iridium.core.designsystem.IridiumSectionCard
 import com.iridium.core.designsystem.IridiumSettingSwitch
 import com.iridium.core.designsystem.SchemePickerRow
 import com.iridium.core.model.MotionStyle
@@ -28,27 +21,17 @@ internal fun AppearanceSection(
     state: SettingsUiState,
     onAction: (SettingsAction) -> Unit,
 ) {
-    IridiumSectionCard(
+    SettingsSection(
         title = stringResource(R.string.settings_card_appearance),
-        icon = IridiumIcons.Palette,
     ) {
         OptionLabel(stringResource(R.string.settings_theme))
         val themeModes = listOf(ThemeMode.SYSTEM, ThemeMode.LIGHT, ThemeMode.DARK)
         val themeOptions = listOf(
-            IridiumChoiceOption(
-                label = stringResource(R.string.settings_theme_system),
-                icon = IridiumIcons.Contrast,
-            ),
-            IridiumChoiceOption(
-                label = stringResource(R.string.settings_theme_light),
-                icon = IridiumIcons.LightMode,
-            ),
-            IridiumChoiceOption(
-                label = stringResource(R.string.settings_theme_dark),
-                icon = IridiumIcons.DarkMode,
-            ),
+            stringResource(R.string.settings_theme_system),
+            stringResource(R.string.settings_theme_light),
+            stringResource(R.string.settings_theme_dark),
         )
-        IridiumChoiceGroup(
+        SettingsChoices(
             options = themeOptions,
             selectedIndex = themeModes.indexOf(state.theme.mode).coerceAtLeast(0),
             onSelect = { index -> onAction(SettingsAction.SetThemeMode(themeModes[index])) },
@@ -59,23 +42,23 @@ internal fun AppearanceSection(
         IridiumSettingSwitch(
             title = stringResource(R.string.settings_wallpaper_title),
             subtitle = stringResource(R.string.settings_wallpaper_subtitle),
+            icon = IridiumIcons.Palette,
             checked = state.theme.dynamicColor,
             onCheckedChange = { onAction(SettingsAction.SetDynamicColor(it)) },
-            icon = IridiumIcons.Palette,
         )
         IridiumSettingSwitch(
             title = stringResource(R.string.settings_haptics_title),
             subtitle = stringResource(R.string.settings_haptics_subtitle),
+            icon = IridiumIcons.Vibration,
             checked = state.theme.hapticsEnabled,
             onCheckedChange = { onAction(SettingsAction.SetHapticsEnabled(it)) },
-            icon = IridiumIcons.Vibration,
         )
         IridiumSettingSwitch(
             title = stringResource(R.string.settings_amoled_title),
             subtitle = stringResource(R.string.settings_amoled_subtitle),
+            icon = IridiumIcons.Contrast,
             checked = state.theme.amoled,
             onCheckedChange = { onAction(SettingsAction.SetAmoled(it)) },
-            icon = IridiumIcons.DarkMode,
             // Pure black only reads on a dark canvas: explicit LIGHT
             // never allows it; SYSTEM follows the system theme.
             enabled = state.theme.mode == ThemeMode.DARK ||
@@ -89,29 +72,22 @@ internal fun AppearanceSection(
             theme = state.theme,
             onDynamic = { onAction(SettingsAction.SetDynamicColor(true)) },
             onScheme = { onAction(SettingsAction.SetColorScheme(it)) },
+            pagePreviews = true,
         )
     }
-    IridiumSectionCard(
+    SettingsSection(
         title = stringResource(R.string.settings_card_motion),
-        icon = IridiumIcons.Animation,
     ) {
         val motionStyles = listOf(MotionStyle.EXPRESSIVE, MotionStyle.CALM)
         val motionOptions = listOf(
-            IridiumChoiceOption(
-                label = stringResource(R.string.settings_motion_expressive),
-                icon = IridiumIcons.Animation,
-            ),
-            IridiumChoiceOption(
-                label = stringResource(R.string.settings_motion_calm),
-                icon = IridiumIcons.Spa,
-            ),
+            stringResource(R.string.settings_motion_expressive),
+            stringResource(R.string.settings_motion_calm),
         )
-        IridiumChoiceGroup(
+        SettingsChoices(
             options = motionOptions,
             selectedIndex = motionStyles.indexOf(state.motionStyle).coerceAtLeast(0),
             onSelect = { index -> onAction(SettingsAction.SetMotionStyle(motionStyles[index])) },
         )
-        Spacer(Modifier.height(2.dp))
         Text(
             stringResource(R.string.settings_motion_caption),
             style = MaterialTheme.typography.bodySmall,
@@ -128,8 +104,8 @@ internal fun OptionLabel(
 ) {
     Text(
         text = text,
-        style = IridiumEmphasized.titleMedium,
-        color = MaterialTheme.colorScheme.onSurface,
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier.semantics { heading() },
     )
 }

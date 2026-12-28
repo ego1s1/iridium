@@ -3,6 +3,7 @@ package com.iridium.feature.library.impl
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -202,65 +203,74 @@ internal fun BookListRow(
             .testTag(cardTag)
             .bookCardClickable(clicks),
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(8.dp),
-        ) {
-            Box(
-                modifier = Modifier
-                    .width(48.dp)
-                    .aspectRatio(COVER_ASPECT)
-                    .clip(MaterialTheme.shapes.small),
-            ) {
-                BookCoverArt(
-                    coverPath = book.coverPath,
-                    contentDescription = null,
-                    version = book.sourceModified,
-                    sizeTag = "row",
-                )
+        BoxWithConstraints {
+            val thumbWidth = when {
+                maxWidth >= 600.dp -> 64.dp
+                maxWidth >= 420.dp -> 56.dp
+                else -> 48.dp
             }
-
-            Spacer(modifier = Modifier.width(12.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = book.title,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                val info = listOfNotNull(
-                    book.author?.takeIf { it.isNotBlank() },
-                    if (book.isInProgress || book.isFinished) {
-                        "${(book.progress * 100).toInt()}% read"
-                    } else {
-                        null
-                    },
-                ).joinToString(" • ")
-
-                if (info.isNotBlank()) {
-                    Text(
-                        text = info,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 2.dp),
+            val rowHPad = if (maxWidth >= 420.dp) 12.dp else 10.dp
+            val thumbGap = if (maxWidth >= 420.dp) 14.dp else 12.dp
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(horizontal = rowHPad, vertical = 10.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .width(thumbWidth)
+                        .aspectRatio(COVER_ASPECT)
+                        .clip(MaterialTheme.shapes.small),
+                ) {
+                    BookCoverArt(
+                        coverPath = book.coverPath,
+                        contentDescription = null,
+                        version = book.sourceModified,
+                        sizeTag = "row",
                     )
                 }
-                BookProgressIndicator(book = book)
-            }
 
-            if (book.bookmarked) {
-                Icon(
-                    imageVector = IridiumIcons.Bookmark,
-                    contentDescription = bookmarkedLabel,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier
-                        .padding(horizontal = 8.dp)
-                        .size(20.dp),
-                )
+                Spacer(modifier = Modifier.width(thumbGap))
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = book.title,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    val info = listOfNotNull(
+                        book.author?.takeIf { it.isNotBlank() },
+                        if (book.isInProgress || book.isFinished) {
+                            "${(book.progress * 100).toInt()}% read"
+                        } else {
+                            null
+                        },
+                    ).joinToString(" • ")
+
+                    if (info.isNotBlank()) {
+                        Text(
+                            text = info,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(top = 2.dp),
+                        )
+                    }
+                    BookProgressIndicator(book = book)
+                }
+
+                if (book.bookmarked) {
+                    Icon(
+                        imageVector = IridiumIcons.Bookmark,
+                        contentDescription = bookmarkedLabel,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .padding(horizontal = 8.dp)
+                            .size(20.dp),
+                    )
+                }
             }
         }
     }

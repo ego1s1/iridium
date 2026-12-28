@@ -8,6 +8,7 @@ import com.iridium.core.designsystem.IridiumMotion
 import com.iridium.core.designsystem.LocalExpressiveMotionEnabled
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -328,16 +329,26 @@ private fun LibraryContent(
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
-            Box(
+            BoxWithConstraints(
                 modifier = Modifier.weight(1f).fillMaxSize(),
             ) {
+                val horizontalPadding = when {
+                    maxWidth >= 640.dp -> 24.dp
+                    maxWidth >= 400.dp -> 20.dp
+                    else -> 16.dp
+                }
+                val gridSpacing = when {
+                    maxWidth >= 640.dp -> 16.dp
+                    maxWidth >= 400.dp -> 14.dp
+                    else -> 12.dp
+                }
                 if (books.isEmpty()) {
                     if (state.ready) {
                         Column(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .padding(top = 76.dp)
-                                .padding(horizontal = 12.dp),
+                                .padding(horizontal = horizontalPadding),
                         ) {
                             LibraryEmptyState(
                                 searching = query.text.isNotBlank(),
@@ -352,21 +363,38 @@ private fun LibraryContent(
                 } else {
                     val display = state.display
                     val columns = LibraryDisplay.normalizeGridColumns(display.gridColumns)
+                    val adaptiveMinSize = when (display.displayMode) {
+                        LibraryDisplayMode.COVER_ONLY -> when {
+                            maxWidth >= 640.dp -> 148.dp
+                            maxWidth >= 400.dp -> 124.dp
+                            else -> 108.dp
+                        }
+                        LibraryDisplayMode.COMFORTABLE -> when {
+                            maxWidth >= 640.dp -> 184.dp
+                            maxWidth >= 400.dp -> 168.dp
+                            else -> 152.dp
+                        }
+                        else -> when {
+                            maxWidth >= 640.dp -> 156.dp
+                            maxWidth >= 400.dp -> 136.dp
+                            else -> 116.dp
+                        }
+                    }
                     LazyVerticalGrid(
                         columns = when {
                             display.displayMode == LibraryDisplayMode.LIST -> GridCells.Fixed(1)
-                            columns == LibraryDisplay.AUTO_GRID_COLUMNS -> GridCells.Adaptive(minSize = 116.dp)
+                            columns == LibraryDisplay.AUTO_GRID_COLUMNS -> GridCells.Adaptive(minSize = adaptiveMinSize)
                             else -> GridCells.Fixed(columns)
                         },
                         state = gridState,
                         contentPadding = PaddingValues(
-                            start = 12.dp,
+                            start = horizontalPadding,
                             top = 76.dp,
-                            end = 12.dp,
+                            end = horizontalPadding,
                             bottom = 176.dp,
                         ),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(gridSpacing),
+                        horizontalArrangement = Arrangement.spacedBy(gridSpacing),
                         modifier = Modifier.fillMaxSize().testTag(LibraryTestTags.Grid),
                     ) {
                         // Full-text matches sit above the shelf results: when the

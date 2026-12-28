@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -211,6 +212,7 @@ fun LibraryQuickFilters(
     selected: LibraryFilter,
     onSelect: (LibraryFilter) -> Unit,
     modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
 ) {
     val haptics = rememberIridiumHaptics()
     Row(
@@ -218,6 +220,7 @@ fun LibraryQuickFilters(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .horizontalScroll(rememberScrollState())
+            .padding(contentPadding)
             .testTag(LibraryChromeTestTags.QuickFilters),
     ) {
         QuickFilterOptions.forEach { filter ->

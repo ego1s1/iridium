@@ -2,10 +2,9 @@ package com.iridium.feature.library.impl
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -19,19 +18,19 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.iridium.core.designsystem.IridiumChoiceGroup
 import com.iridium.core.designsystem.IridiumChoiceOption
-import com.iridium.core.designsystem.IridiumEmphasized
 import com.iridium.core.designsystem.IridiumSettingSwitch
 import com.iridium.core.designsystem.IridiumSheet
 import com.iridium.core.model.LibraryDisplay
 import com.iridium.core.model.LibraryDisplayMode
 import com.iridium.core.model.LibrarySortOrder
 
-/** Sort/display sheet: choice groups + hide-errors switch. Reading-state
- * filters live in the quick chips, so the sheet intentionally has no
- * duplicate filter row. */
+private val SheetHorizontalInset = 20.dp
+
+/** Sort/display sheet: choice groups + hide-errors switch with edge-to-edge scrolling rows. */
 @Composable
 internal fun LibrarySortFilterSheet(
     display: LibraryDisplay,
@@ -44,92 +43,91 @@ internal fun LibrarySortFilterSheet(
         modifier = modifier.testTag(LibraryTestTags.SortFilterSheet),
     ) {
         Column(
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .windowInsetsPadding(WindowInsets.navigationBars)
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 32.dp),
+                .padding(top = 4.dp, bottom = 20.dp),
         ) {
-            Text(
-                text = stringResource(R.string.library_sheet_filter),
-                style = IridiumEmphasized.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.semantics { heading() },
-            )
-            LibraryQuickFilters(
-                selected = display.filter,
-                onSelect = { onAction(LibraryAction.FilterSelected(it)) },
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = stringResource(R.string.library_sheet_sort_by),
-                style = IridiumEmphasized.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.semantics { heading() },
-            )
-            IridiumChoiceGroup(
-                options = LibrarySortOrder.entries.map {
-                    IridiumChoiceOption(sortLabel(it))
-                },
-                selectedIndex = LibrarySortOrder.entries.indexOf(display.sortOrder),
-                onSelect = { onAction(LibraryAction.SortSelected(LibrarySortOrder.entries[it])) },
-                fillWidth = false,
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = stringResource(R.string.library_sheet_display),
-                style = IridiumEmphasized.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.semantics { heading() },
-            )
-            IridiumChoiceGroup(
-                options = LibraryDisplayMode.entries.map {
-                    IridiumChoiceOption(displayModeLabel(it))
-                },
-                selectedIndex = LibraryDisplayMode.entries.indexOf(display.displayMode),
-                onSelect = {
-                    onAction(LibraryAction.DisplayModeSelected(LibraryDisplayMode.entries[it]))
-                },
-                fillWidth = false,
-            )
-            if (display.displayMode != LibraryDisplayMode.LIST) {
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = stringResource(R.string.library_sheet_columns),
-                    style = IridiumEmphasized.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.semantics { heading() },
-                )
-                val columnChoices = listOf(LibraryDisplay.AUTO_GRID_COLUMNS, 2, 3, 4)
-                IridiumChoiceGroup(
-                    options = columnChoices.map { columns ->
-                        IridiumChoiceOption(
-                            if (columns == LibraryDisplay.AUTO_GRID_COLUMNS) {
-                                stringResource(R.string.library_grid_columns_auto)
-                            } else {
-                                columns.toString()
-                            },
-                        )
-                    },
-                    selectedIndex = columnChoices
-                        .indexOf(display.gridColumns)
-                        .coerceAtLeast(0),
-                    onSelect = {
-                        onAction(LibraryAction.GridColumnsSelected(columnChoices[it]))
-                    },
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SheetSectionLabel(stringResource(R.string.library_sheet_filter))
+                LibraryQuickFilters(
+                    selected = display.filter,
+                    onSelect = { onAction(LibraryAction.FilterSelected(it)) },
+                    contentPadding = PaddingValues(horizontal = SheetHorizontalInset),
                 )
             }
-            Spacer(Modifier.height(4.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SheetSectionLabel(stringResource(R.string.library_sheet_sort_by))
+                IridiumChoiceGroup(
+                    options = LibrarySortOrder.entries.map {
+                        IridiumChoiceOption(sortLabel(it))
+                    },
+                    selectedIndex = LibrarySortOrder.entries.indexOf(display.sortOrder),
+                    onSelect = { onAction(LibraryAction.SortSelected(LibrarySortOrder.entries[it])) },
+                    fillWidth = false,
+                    contentPadding = PaddingValues(horizontal = SheetHorizontalInset),
+                )
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                SheetSectionLabel(stringResource(R.string.library_sheet_display))
+                IridiumChoiceGroup(
+                    options = LibraryDisplayMode.entries.map {
+                        IridiumChoiceOption(displayModeLabel(it))
+                    },
+                    selectedIndex = LibraryDisplayMode.entries.indexOf(display.displayMode),
+                    onSelect = {
+                        onAction(LibraryAction.DisplayModeSelected(LibraryDisplayMode.entries[it]))
+                    },
+                    fillWidth = false,
+                    contentPadding = PaddingValues(horizontal = SheetHorizontalInset),
+                )
+            }
+            if (display.displayMode != LibraryDisplayMode.LIST) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SheetSectionLabel(stringResource(R.string.library_sheet_columns))
+                    val columnChoices = listOf(LibraryDisplay.AUTO_GRID_COLUMNS, 2, 3, 4)
+                    IridiumChoiceGroup(
+                        options = columnChoices.map { columns ->
+                            IridiumChoiceOption(
+                                if (columns == LibraryDisplay.AUTO_GRID_COLUMNS) {
+                                    stringResource(R.string.library_grid_columns_auto)
+                                } else {
+                                    columns.toString()
+                                },
+                            )
+                        },
+                        selectedIndex = columnChoices
+                            .indexOf(display.gridColumns)
+                            .coerceAtLeast(0),
+                        onSelect = {
+                            onAction(LibraryAction.GridColumnsSelected(columnChoices[it]))
+                        },
+                        contentPadding = PaddingValues(horizontal = SheetHorizontalInset),
+                    )
+                }
+            }
             IridiumSettingSwitch(
                 title = stringResource(R.string.library_sheet_hide_errors),
                 checked = display.hideErrors,
                 onCheckedChange = { onAction(LibraryAction.ToggleHideErrors(it)) },
+                modifier = Modifier.padding(horizontal = SheetHorizontalInset),
             )
-            Spacer(Modifier.height(16.dp))
         }
     }
+}
+
+@Composable
+private fun SheetSectionLabel(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier
+            .padding(horizontal = SheetHorizontalInset)
+            .semantics { heading() },
+    )
 }
 
 @Composable

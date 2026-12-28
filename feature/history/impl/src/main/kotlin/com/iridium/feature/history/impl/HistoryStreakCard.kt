@@ -31,12 +31,22 @@ import com.iridium.core.designsystem.LocalAppFonts
 internal fun HistoryStreakCard(
     streak: HistoryStreak,
     modifier: Modifier = Modifier,
+    locked: Boolean = false,
 ) {
     Surface(
         shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = if (locked) {
+            MaterialTheme.colorScheme.surfaceContainerLow
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        },
         modifier = modifier,
     ) {
+        val accentColor = if (locked) {
+            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
+        } else {
+            MaterialTheme.colorScheme.primary
+        }
         Column(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.padding(16.dp),
@@ -48,8 +58,8 @@ internal fun HistoryStreakCard(
             ) {
                 Text(
                     text = stringResource(R.string.history_stats_streak),
-                    style = IridiumEmphasized.titleLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = accentColor,
                     modifier = Modifier.semantics { heading() },
                 )
                 Box(
@@ -57,39 +67,47 @@ internal fun HistoryStreakCard(
                     modifier = Modifier
                         .size(32.dp)
                         .background(
-                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
+                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (locked) 0.4f else 0.7f),
                             shape = RoundedCornerShape(10.dp),
                         ),
                 ) {
                     Icon(
                         imageVector = IridiumIcons.History,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
+                        tint = accentColor,
                         modifier = Modifier.size(18.dp),
                     )
                 }
             }
             Text(
-                text = pluralStringResource(
-                    R.plurals.history_stats_streak_days,
-                    streak.current,
-                    streak.current,
-                ),
+                text = if (locked) {
+                    stringResource(R.string.history_stats_locked_placeholder)
+                } else {
+                    pluralStringResource(
+                        R.plurals.history_stats_streak_days,
+                        streak.current,
+                        streak.current,
+                    )
+                },
                 style = MaterialTheme.typography.displaySmall.copy(
                     fontFamily = LocalAppFonts.current.displayFlex,
                     fontWeight = FontWeight.Black,
                 ),
-                color = MaterialTheme.colorScheme.primary,
+                color = accentColor,
                 maxLines = 1,
             )
             Text(
-                text = pluralStringResource(
-                    R.plurals.history_stats_streak_longest,
-                    streak.longest,
-                    streak.longest,
-                ),
+                text = if (locked) {
+                    stringResource(R.string.history_stats_streak_locked)
+                } else {
+                    pluralStringResource(
+                        R.plurals.history_stats_streak_longest,
+                        streak.longest,
+                        streak.longest,
+                    )
+                },
                 style = IridiumEmphasized.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (locked) 0.7f else 1f),
             )
         }
     }

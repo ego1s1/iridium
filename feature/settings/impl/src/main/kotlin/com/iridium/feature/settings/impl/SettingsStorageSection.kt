@@ -1,10 +1,9 @@
 package com.iridium.feature.settings.impl
 
-import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -14,11 +13,8 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.iridium.core.designsystem.IridiumHaptic
-import com.iridium.core.designsystem.IridiumIcons
 import com.iridium.core.designsystem.IridiumLinkedFolderCard
 import com.iridium.core.designsystem.IridiumPrimaryButton
-import com.iridium.core.designsystem.IridiumSectionCard
-import com.iridium.core.designsystem.IridiumSettingRow
 
 /** Public tab content for the main viewport. */
 @Composable
@@ -34,9 +30,8 @@ internal fun StorageSection(
     onSyncNow: () -> Unit,
     driveAvailable: Boolean = true,
 ) {
-    IridiumSectionCard(
+    SettingsSection(
         title = stringResource(R.string.settings_card_storage),
-        icon = IridiumIcons.Folder,
     ) {
         val folderCount = state.linkedFolders.size
         IridiumPrimaryButton(
@@ -44,7 +39,7 @@ internal fun StorageSection(
             haptic = IridiumHaptic.Select,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(56.dp),
+                .heightIn(min = 48.dp),
         ) {
             Text(
                 text = stringResource(R.string.settings_storage_location_title),
@@ -78,7 +73,7 @@ internal fun StorageSection(
         )
         state.revokedFolders.forEach { uri ->
             key(uri) {
-                IridiumSettingRow(
+                SettingsActionRow(
                     title = stringResource(R.string.settings_storage_revoked_title),
                     subtitle = stringResource(
                         R.string.settings_storage_revoked_body,
@@ -89,48 +84,42 @@ internal fun StorageSection(
             }
         }
     }
-        IridiumSectionCard(
-            title = stringResource(R.string.settings_backup_title),
-            icon = IridiumIcons.Storage,
-        ) {
-            IridiumSettingRow(
-                title = stringResource(R.string.settings_backup_export),
-                subtitle = stringResource(R.string.settings_backup_export_body),
-                icon = com.iridium.core.designsystem.IridiumIcons.Share,
-                onClick = onExportBackup,
-            )
-            IridiumSettingRow(
-                title = stringResource(R.string.settings_backup_import),
-                subtitle = stringResource(R.string.settings_backup_import_body),
-                icon = com.iridium.core.designsystem.IridiumIcons.ImportFile,
-                onClick = onImportBackup,
-            )
-            // Builds without a vendor sign-in client have no Drive at all:
-            // show the local export/import rows only, never a dead control.
-            if (driveAvailable) {
-                if (driveAccount == null) {
-                    IridiumSettingRow(
-                        title = stringResource(R.string.settings_backup_sign_in),
-                        subtitle = stringResource(R.string.settings_backup_sign_in_body),
-                        icon = com.iridium.core.designsystem.IridiumIcons.Storage,
-                        onClick = onDriveSignIn,
-                    )
-                } else {
-                    IridiumSettingRow(
-                        title = stringResource(R.string.settings_backup_sync),
-                        subtitle = driveAccount,
-                        icon = com.iridium.core.designsystem.IridiumIcons.Refresh,
-                        onClick = onSyncNow,
-                    )
-                    IridiumSettingRow(
-                        title = stringResource(R.string.settings_backup_sign_out),
-                        subtitle = driveAccount,
-                        icon = com.iridium.core.designsystem.IridiumIcons.Close,
-                        onClick = onDriveSignOut,
-                    )
-                }
+    SettingsSection(
+        title = stringResource(R.string.settings_backup_title),
+    ) {
+        SettingsActionRow(
+            title = stringResource(R.string.settings_backup_export),
+            subtitle = stringResource(R.string.settings_backup_export_body),
+            onClick = onExportBackup,
+        )
+        SettingsActionRow(
+            title = stringResource(R.string.settings_backup_import),
+            subtitle = stringResource(R.string.settings_backup_import_body),
+            onClick = onImportBackup,
+        )
+        // Builds without a vendor sign-in client have no Drive at all:
+        // show the local export/import rows only, never a dead control.
+        if (driveAvailable) {
+            if (driveAccount == null) {
+                SettingsActionRow(
+                    title = stringResource(R.string.settings_backup_sign_in),
+                    subtitle = stringResource(R.string.settings_backup_sign_in_body),
+                    onClick = onDriveSignIn,
+                )
+            } else {
+                SettingsActionRow(
+                    title = stringResource(R.string.settings_backup_sync),
+                    subtitle = driveAccount,
+                    onClick = onSyncNow,
+                )
+                SettingsActionRow(
+                    title = stringResource(R.string.settings_backup_sign_out),
+                    subtitle = driveAccount,
+                    onClick = onDriveSignOut,
+                )
             }
         }
+    }
 }
 
 

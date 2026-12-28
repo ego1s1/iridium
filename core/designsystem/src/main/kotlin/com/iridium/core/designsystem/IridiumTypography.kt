@@ -57,21 +57,21 @@ private fun TextStyle.body() = copy(fontFamily = BodyFlex)
 private fun TextStyle.heading() = copy(fontFamily = HeadingFlex)
 
 /**
- * Screen title size and leading shared by collapsing top bars.
- * L1: topBarTitle (28sp/28sp, wght 900).
+ * Screen title size and leading shared by top bars.
+ * L1: topBarTitle (32sp/38sp, wght 600).
  */
-val ScreenTitleSize = 28.sp
-val ScreenTitleLineHeight = 28.sp
+val ScreenTitleSize = 32.sp
+val ScreenTitleLineHeight = 38.sp
 
 /**
- * Top bar title style conforming to L1 typography hierarchy:
- * 28sp / 28sp with font weight 900 (Black).
+ * Top bar title style shared across Library, Stats, and Settings:
+ * 32sp / 38sp SemiBold in [HeadingFlex] for a calm, clear page anchor.
  */
 val TopBarTitleStyle = TextStyle(
     fontFamily = HeadingFlex,
-    fontWeight = FontWeight.Black,
-    fontSize = 28.sp,
-    lineHeight = 28.sp,
+    fontWeight = FontWeight.SemiBold,
+    fontSize = 32.sp,
+    lineHeight = 38.sp,
 )
 
 /**

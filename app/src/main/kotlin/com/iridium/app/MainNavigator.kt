@@ -87,9 +87,9 @@ internal fun MainNavigator(
         colors = FloatingToolbarDefaults.standardFloatingToolbarColors(
             toolbarContainerColor = surfaceContainerHigh,
         ),
-        contentPadding = if (compact) PaddingValues(4.dp) else FloatingToolbarDefaults.ContentPadding,
+        contentPadding = if (compact) PaddingValues(5.dp) else FloatingToolbarDefaults.ContentPadding,
         modifier = modifier
-            .then(if (compact) Modifier.height(56.dp) else Modifier)
+            .then(if (compact) Modifier.height(62.dp) else Modifier)
             .testTag(MainTestTags.Navigator),
     ) {
         NavDestination(
@@ -181,16 +181,29 @@ private fun NavDestination(
                 ButtonDefaults.contentPaddingFor(ButtonDefaults.MinHeight)
             },
             modifier = modifier
-                .then(if (compact) Modifier.size(48.dp) else Modifier.height(56.dp))
+                .then(if (compact) Modifier.size(52.dp) else Modifier.height(60.dp))
                 .testTag(testTag)
                 .semantics { this.selected = selected },
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Crossfade(targetState = selected, label = "navIcon") { isSelected ->
+                val expressive = LocalExpressiveMotionEnabled.current
+                Crossfade(
+                    targetState = selected,
+                    animationSpec = if (expressive) IridiumMotion.defaultEffectsSpec() else IridiumMotion.calmFadeSpec(),
+                    label = "navIcon",
+                ) { isSelected ->
                     if (isSelected) {
-                        Icon(filledIcon, contentDescription = label)
+                        Icon(
+                            filledIcon,
+                            contentDescription = label,
+                            modifier = Modifier.size(26.dp),
+                        )
                     } else {
-                        Icon(outlinedIcon, contentDescription = label)
+                        Icon(
+                            outlinedIcon,
+                            contentDescription = label,
+                            modifier = Modifier.size(26.dp),
+                        )
                     }
                 }
                 AnimatedVisibility(
@@ -222,7 +235,7 @@ internal fun ResumeButton(
     compact: Boolean = false,
 ) {
     val haptics = rememberIridiumHaptics()
-    val buttonSize = if (compact) 48.dp else 56.dp
+    val buttonSize = if (compact) 52.dp else 60.dp
     Surface(
         onClick = {
             haptics(IridiumHaptic.PrimaryAction)
@@ -244,7 +257,7 @@ internal fun ResumeButton(
             Icon(
                 imageVector = IridiumIcons.Play,
                 contentDescription = stringResource(R.string.main_resume_action, title),
-                modifier = Modifier.size(24.dp),
+                modifier = Modifier.size(26.dp),
             )
         }
     }
