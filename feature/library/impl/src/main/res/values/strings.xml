@@ -25,6 +25,7 @@
     <string name="library_sheet_sort_by">Sort by</string>
     <string name="library_sheet_display">Display</string>
     <string name="library_sheet_columns">Grid columns</string>
+    <string name="library_grid_columns_auto">Auto</string>
     <string name="library_sheet_hide_errors">Hide unreadable books</string>
     <string name="library_sort_recently_added">Recently added</string>
     <string name="library_sort_recently_read">Recently read</string>

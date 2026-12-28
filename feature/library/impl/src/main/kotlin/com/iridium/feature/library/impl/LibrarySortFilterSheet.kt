@@ -102,14 +102,22 @@ internal fun LibrarySortFilterSheet(
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.semantics { heading() },
                 )
-                val columnChoices = listOf(2, 3, 4)
+                val columnChoices = listOf(LibraryDisplay.AUTO_GRID_COLUMNS, 2, 3, 4)
                 IridiumChoiceGroup(
-                    options = columnChoices.map { IridiumChoiceOption("$it cols") },
+                    options = columnChoices.map { columns ->
+                        IridiumChoiceOption(
+                            if (columns == LibraryDisplay.AUTO_GRID_COLUMNS) {
+                                stringResource(R.string.library_grid_columns_auto)
+                            } else {
+                                columns.toString()
+                            },
+                        )
+                    },
                     selectedIndex = columnChoices
                         .indexOf(display.gridColumns)
                         .coerceAtLeast(0),
                     onSelect = {
-                        onAction(LibraryAction.GridColumnsSelected(columnChoices[it.coerceIn(0, 2)]))
+                        onAction(LibraryAction.GridColumnsSelected(columnChoices[it]))
                     },
                 )
             }

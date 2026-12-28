@@ -177,7 +177,7 @@ internal class DataStorePreferencesDataSource @Inject constructor(
             // columns on every phone) and 5/6 are no longer offered. Anything
             // outside 2..4 becomes the default, otherwise a stale 0 would reach
             // GridCells.Fixed(0) and render an empty grid.
-            gridColumns = (this[LIBRARY_GRID_COLUMNS] ?: 2).takeIf { it in 2..4 } ?: 2,
+            gridColumns = LibraryDisplay.normalizeGridColumns(this[LIBRARY_GRID_COLUMNS] ?: LibraryDisplay.AUTO_GRID_COLUMNS),
         )
 
     override suspend fun updateLibraryDisplay(transform: (LibraryDisplay) -> LibraryDisplay) {

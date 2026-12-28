@@ -48,9 +48,15 @@ data class LibraryDisplay(
     val filter: LibraryFilter = LibraryFilter.ALL,
     val hideErrors: Boolean = false,
     val displayMode: LibraryDisplayMode = LibraryDisplayMode.COVER_ONLY,
-    /** Fixed column count for the grid: 2 (default), 3 or 4. */
-    val gridColumns: Int = 2,
+    /** Automatic by default; readers can select a fixed count of 2 through 4. */
+    val gridColumns: Int = AUTO_GRID_COLUMNS,
 ) {
+    companion object {
+        const val AUTO_GRID_COLUMNS = 0
+
+        fun normalizeGridColumns(columns: Int): Int = columns.takeIf { it in 2..4 } ?: AUTO_GRID_COLUMNS
+    }
+
     fun toQuery(text: String): LibraryQuery = LibraryQuery(
         text = text,
         sortOrder = sortOrder,

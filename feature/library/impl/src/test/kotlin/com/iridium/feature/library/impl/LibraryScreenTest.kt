@@ -1,5 +1,8 @@
 package com.iridium.feature.library.impl
 
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -7,10 +10,12 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.unit.dp
 import com.iridium.core.designsystem.IridiumTheme
 import com.iridium.core.model.LibraryQuery
-import kotlinx.collections.immutable.toImmutableList
 import com.iridium.core.testing.TestData
+import kotlinx.collections.immutable.toImmutableList
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -98,6 +103,33 @@ class LibraryScreenTest {
             }
         }
         composeTestRule.onNodeWithText("Treasure Island").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "w600dp-h800dp")
+    fun `automatic grid adds a column when the library gets wider`() {
+        val width = mutableStateOf(360.dp)
+        val uiState = state(books = (1..3).map { TestData.book(id = it.toString()) })
+        composeTestRule.setContent {
+            IridiumTheme(expressiveMotion = false) {
+                LibraryScreen(
+                    uiState = uiState,
+                    hasStorageAccess = true,
+                    onGrantAccess = {},
+                    onAction = {},
+                    onReadClick = {},
+                    onDetailsClick = {},
+                    modifier = Modifier.width(width.value),
+                )
+            }
+        }
+
+        val first = composeTestRule.onNodeWithTag(LibraryTestTags.cardFor("1"))
+        val third = composeTestRule.onNodeWithTag(LibraryTestTags.cardFor("3"))
+        assertTrue(third.fetchSemanticsNode().boundsInRoot.top > first.fetchSemanticsNode().boundsInRoot.top)
+
+        composeTestRule.runOnIdle { width.value = 480.dp }
+        assertEquals(first.fetchSemanticsNode().boundsInRoot.top, third.fetchSemanticsNode().boundsInRoot.top, 0f)
     }
 
     @Test

@@ -52,15 +52,17 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.iridium.core.data.ContentHit
 import com.iridium.core.designsystem.IridiumCollapsingTopBar
+import com.iridium.core.designsystem.IridiumContentWell
 import com.iridium.core.designsystem.IridiumEmphasized
 import com.iridium.core.designsystem.IridiumEmptyState
+import com.iridium.core.designsystem.IridiumIcons
 import com.iridium.core.designsystem.IridiumProgressBar
 import com.iridium.core.designsystem.prefetchBookCover
 import com.iridium.core.designsystem.rememberLinkedFolderPicker
-import com.iridium.core.designsystem.IridiumIcons
-import com.iridium.core.data.ContentHit
 import com.iridium.core.model.Book
+import com.iridium.core.model.LibraryDisplay
 import com.iridium.core.model.LibraryDisplayMode
 import kotlinx.coroutines.flow.distinctUntilChanged
 
@@ -201,16 +203,18 @@ internal fun LibraryScreen(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
     ) { padding ->
         Surface(Modifier.fillMaxSize().padding(padding)) {
-            LibraryContent(
-                state = uiState,
-                hasStorageAccess = hasStorageAccess,
-                onGrantAccess = onGrantAccess,
-                onAction = onAction,
-                onReadClick = launchRead,
-                onDetailsClick = onDetailsClick,
-                onOpenChapter = onOpenChapter,
-                launchingId = launchingId,
-            )
+            IridiumContentWell {
+                LibraryContent(
+                    state = uiState,
+                    hasStorageAccess = hasStorageAccess,
+                    onGrantAccess = onGrantAccess,
+                    onAction = onAction,
+                    onReadClick = launchRead,
+                    onDetailsClick = onDetailsClick,
+                    onOpenChapter = onOpenChapter,
+                    launchingId = launchingId,
+                )
+            }
             if (uiState.filterOpen) {
                 LibrarySortFilterSheet(
                     display = uiState.display,
@@ -347,14 +351,12 @@ private fun LibraryContent(
                     }
                 } else {
                     val display = state.display
-                    val listMode = display.displayMode == LibraryDisplayMode.LIST
+                    val columns = LibraryDisplay.normalizeGridColumns(display.gridColumns)
                     LazyVerticalGrid(
-                        columns = if (listMode) {
-                            GridCells.Fixed(1)
-                        } else {
-                            // Fixed 2..4: the adaptive branch silently grew
-                            // past four columns on wide screens.
-                            GridCells.Fixed(display.gridColumns.coerceIn(2, 4))
+                        columns = when {
+                            display.displayMode == LibraryDisplayMode.LIST -> GridCells.Fixed(1)
+                            columns == LibraryDisplay.AUTO_GRID_COLUMNS -> GridCells.Adaptive(minSize = 116.dp)
+                            else -> GridCells.Fixed(columns)
                         },
                         state = gridState,
                         contentPadding = PaddingValues(
@@ -391,6 +393,7 @@ private fun LibraryContent(
                             items(
                                 contentHits,
                                 key = { "${it.bookId}#${it.href}" },
+                                span = { GridItemSpan(maxLineSpan) },
                                 contentType = { "hit" },
                             ) { hit ->
                                 ContentHitRow(
