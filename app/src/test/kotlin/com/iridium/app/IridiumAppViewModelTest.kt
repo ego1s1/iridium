@@ -2,6 +2,8 @@ package com.iridium.app
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import com.iridium.core.data.UpdateChannel
+import com.iridium.core.data.UpdateChecker
 import com.iridium.core.fakes.TestPreferencesDataSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -52,6 +54,7 @@ class IridiumAppViewModelTest {
         context = context,
         preferences = preferences,
         crashReporter = crashReporter,
+        updateChecker = UpdateChecker(testDispatcher, UpdateChannel.PLAY),
         deepLinkNavigator = DeepLinkNavigator(),
     )
 
