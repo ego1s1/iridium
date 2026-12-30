@@ -1,7 +1,9 @@
 package com.iridium.feature.reader.impl
 
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -63,6 +65,50 @@ class ReaderSessionStoreTest {
 
         assertFalse(store.sessionReady.value)
         assertTrue(store.openInFlight.value)
+    }
+
+    @Test
+    fun `restore wait fails when no open ever begins`() = runTest {
+        val ready = MutableStateFlow(false)
+        val inFlight = MutableStateFlow(false)
+
+        val deferred = async { awaitSessionAfterRestore(ready, inFlight, graceMs = 1_000) }
+        advanceTimeBy(1_001)
+        runCurrent()
+
+        assertFalse("a fragment restored with no reopening ViewModel is truly lost", deferred.await())
+    }
+
+    @Test
+    fun `restore wait succeeds when an open begins in grace and publishes late`() = runTest {
+        val ready = MutableStateFlow(false)
+        val inFlight = MutableStateFlow(false)
+
+        val deferred = async { awaitSessionAfterRestore(ready, inFlight, graceMs = 1_000) }
+        // The restored ViewModel begins reopening inside the grace window;
+        // the publish then takes far longer than the grace itself.
+        advanceTimeBy(500)
+        inFlight.value = true
+        runCurrent()
+        advanceTimeBy(60_000)
+        ready.value = true
+        runCurrent()
+
+        assertTrue("an in-flight open must not expire with the grace window", deferred.await())
+    }
+
+    @Test
+    fun `restore wait fails when an open ends unpublished`() = runTest {
+        val ready = MutableStateFlow(false)
+        val inFlight = MutableStateFlow(false)
+
+        val deferred = async { awaitSessionAfterRestore(ready, inFlight, graceMs = 1_000) }
+        inFlight.value = true
+        runCurrent()
+        inFlight.value = false
+        runCurrent()
+
+        assertFalse(deferred.await())
     }
 
     @Test

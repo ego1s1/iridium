@@ -47,6 +47,7 @@ import com.iridium.core.designsystem.IridiumSectionCard
 import com.iridium.core.designsystem.IridiumSettingRow
 import com.iridium.core.designsystem.IridiumSettingSwitch
 import com.iridium.core.designsystem.IridiumTonalButton
+import com.iridium.core.designsystem.IridiumTextButton
 import com.iridium.core.designsystem.LocalAppFonts
 import com.iridium.core.designsystem.rememberIridiumHaptics
 
@@ -67,8 +68,17 @@ internal fun AboutSection(
         AboutLinkRows(
             onLicensesClick = onLicensesClick,
             crashReportingEnabled = state.crashReportingEnabled,
+            checkForUpdatesOnLaunch = state.checkForUpdatesOnLaunch,
+            updateChecking = state.updateChecking,
+            updatesSupported = state.updatesSupported,
             onAction = onAction,
         )
+        state.updateAvailable?.let { prompt ->
+            UpdateAvailableDialog(
+                prompt = prompt,
+                onDismiss = { onAction(SettingsAction.DismissUpdatePrompt) },
+            )
+        }
     }
 }
 
@@ -240,6 +250,9 @@ internal fun RepositoryOwnerCard(
 internal fun AboutLinkRows(
     onLicensesClick: () -> Unit,
     crashReportingEnabled: Boolean,
+    checkForUpdatesOnLaunch: Boolean = true,
+    updateChecking: Boolean = false,
+    updatesSupported: Boolean = true,
     onAction: (SettingsAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -290,6 +303,30 @@ internal fun AboutLinkRows(
             },
             trailing = { ForwardChevron() },
         )
+        if (updatesSupported) {
+            IridiumSettingRow(
+                title = stringResource(
+                    if (updateChecking) R.string.settings_update_checking
+                    else R.string.settings_update_check_title,
+                ),
+                subtitle = stringResource(R.string.settings_update_check_subtitle),
+                icon = IridiumIcons.NewReleases,
+                onClick = {
+                    if (!updateChecking) {
+                        haptics(IridiumHaptic.Select)
+                        onAction(SettingsAction.CheckForUpdates)
+                    }
+                },
+                trailing = { ForwardChevron() },
+            )
+            IridiumSettingSwitch(
+                title = stringResource(R.string.settings_update_check_on_launch_title),
+                subtitle = stringResource(R.string.settings_update_check_on_launch_subtitle),
+                checked = checkForUpdatesOnLaunch,
+                onCheckedChange = { onAction(SettingsAction.SetCheckForUpdatesOnLaunch(it)) },
+                icon = IridiumIcons.Refresh,
+            )
+        }
         IridiumSettingSwitch(
             title = stringResource(R.string.settings_crash_title),
             subtitle = stringResource(R.string.settings_crash_subtitle),
@@ -335,6 +372,61 @@ private fun PrivacyDialog(onDismiss: () -> Unit) {
         confirmButton = {
             IridiumTonalButton(onClick = onDismiss) {
                 Text(stringResource(R.string.settings_dialog_understood))
+            }
+        },
+    )
+}
+
+/** Newer-release dialog shared by the manual check (Settings). */
+@Composable
+internal fun UpdateAvailableDialog(
+    prompt: UpdatePrompt,
+    onDismiss: () -> Unit,
+) {
+    val context = LocalContext.current
+    val haptics = rememberIridiumHaptics()
+    IridiumAlertDialog(
+        onDismissRequest = onDismiss,
+        icon = IridiumIcons.NewReleases,
+        title = {
+            Text(
+                text = stringResource(R.string.settings_update_available_title),
+                style = IridiumEmphasized.headlineSmall.copy(
+                    fontFamily = LocalAppFonts.current.displaySoft,
+                    fontWeight = FontWeight.Black,
+                ),
+            )
+        },
+        text = {
+            Text(
+                text = stringResource(
+                    R.string.settings_update_available_body,
+                    prompt.version,
+                    prompt.currentVersion,
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        },
+        confirmButton = {
+            IridiumTonalButton(
+                onClick = {
+                    haptics(IridiumHaptic.Select)
+                    context.openUrl(prompt.apkUrl ?: prompt.htmlUrl)
+                    onDismiss()
+                },
+            ) {
+                Text(
+                    stringResource(
+                        if (prompt.apkUrl != null) R.string.settings_update_download
+                        else R.string.settings_update_view_release,
+                    ),
+                )
+            }
+        },
+        dismissButton = {
+            IridiumTextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.settings_dialog_cancel))
             }
         },
     )

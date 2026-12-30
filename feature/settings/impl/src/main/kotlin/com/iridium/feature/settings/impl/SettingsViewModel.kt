@@ -7,6 +7,9 @@ import com.iridium.core.data.DriveSignIn
 import com.iridium.core.data.DriveSyncManager
 import com.iridium.core.data.DriveSyncResult
 import com.iridium.core.data.LibraryBackupManager
+import com.iridium.core.data.UpdateCheckResult
+import com.iridium.core.data.UpdateChecker
+import com.iridium.core.data.UpdateChannel
 import com.iridium.core.data.RestoreReport
 import com.iridium.core.datastore.IridiumPreferencesDataSource
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,18 +20,24 @@ import com.iridium.core.model.MotionStyle
 import com.iridium.core.model.ReaderPreferences
 import com.iridium.core.model.ThemeMode
 import com.iridium.core.model.ThemePreferences
+import com.iridium.core.ttsengine.VoiceDownloadState
+import com.iridium.core.ttsengine.VoiceDownloader
+import com.iridium.core.ttsengine.VoiceModelStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
@@ -37,7 +46,25 @@ class SettingsViewModel @Inject constructor(
     private val backup: LibraryBackupManager,
     private val sync: DriveSyncManager,
     private val driveSignIn: DriveSignIn,
+    private val updateChecker: UpdateChecker,
+    private val voiceDownloader: VoiceDownloader,
+    private val voiceModelStore: VoiceModelStore,
+    private val updateChannel: UpdateChannel = UpdateChannel.GITHUB,
 ) : ViewModel() {
+
+    /**
+     * Installed version name, supplied by the settings route (which already
+     * receives it from :app for the About card). Empty until then.
+     */
+    @Volatile
+    var appVersion: String = ""
+
+    private val _updateChecking = MutableStateFlow(false)
+    private val _updateAvailable = MutableStateFlow<UpdatePrompt?>(null)
+
+    /** One-shot manual-check feedback, rendered as a snackbar by the route. */
+    private val _updateMessage = MutableStateFlow<String?>(null)
+    val updateMessage: StateFlow<String?> = _updateMessage.asStateFlow()
 
     /** Serializes the whole library's metadata for export. */
     suspend fun exportSnapshot(): String = backup.snapshot()
@@ -109,6 +136,23 @@ class SettingsViewModel @Inject constructor(
         .mapLatest { folders -> folders - grants.persistedReadUris() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
+    private fun kokoroInstalled(): Boolean =
+        runCatching { voiceModelStore.isInstalled(VoiceDownloader.KOKORO_EN_VOICE_ID) }.getOrDefault(false)
+
+    /** Voice download row state; falls back to the on-disk check if the
+     * download flow fails, so an installed voice never reads as missing. */
+    private val readAloudVoice: StateFlow<ReadAloudVoiceUi> = voiceDownloader.state
+        .map { downloadState -> downloadState.toReadAloudUi(kokoroInstalled()) }
+        .catch { error ->
+            if (error is CancellationException) throw error
+            emit(VoiceDownloadState.Idle.toReadAloudUi(kokoroInstalled()))
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = voiceDownloader.state.value.toReadAloudUi(kokoroInstalled()),
+        )
+
     val uiState: StateFlow<SettingsUiState> = combine(
         preferences.themePreferences,
         preferences.motionStyle,
@@ -117,6 +161,10 @@ class SettingsViewModel @Inject constructor(
         preferences.crashReportingEnabled,
         preferences.linkedFolders,
         revokedFolders,
+        preferences.checkForUpdatesOnLaunch,
+        _updateChecking,
+        _updateAvailable,
+        readAloudVoice,
     ) { args ->
         @Suppress("UNCHECKED_CAST")
         SettingsUiState(
@@ -127,6 +175,11 @@ class SettingsViewModel @Inject constructor(
             crashReportingEnabled = args[4] as Boolean,
             linkedFolders = args[5] as Set<String>,
             revokedFolders = args[6] as Set<String>,
+            checkForUpdatesOnLaunch = args[7] as Boolean,
+            updateChecking = args[8] as Boolean,
+            updateAvailable = args[9] as UpdatePrompt?,
+            updatesSupported = updateChannel.allowGithub,
+            readAloudVoice = args[10] as ReadAloudVoiceUi,
         )
     }.catch { error ->
         // A failed read would otherwise cancel the state flow and leave the
@@ -191,7 +244,46 @@ class SettingsViewModel @Inject constructor(
             is SettingsAction.SetCrashReporting -> viewModelScope.launch {
                 preferences.setCrashReporting(action.enabled)
             }
+            SettingsAction.CheckForUpdates -> checkForUpdates()
+            is SettingsAction.SetCheckForUpdatesOnLaunch -> viewModelScope.launch {
+                preferences.setCheckForUpdatesOnLaunch(action.enabled)
+            }
+            SettingsAction.DismissUpdatePrompt -> _updateAvailable.value = null
+            SettingsAction.DownloadKokoroVoice -> viewModelScope.launch { voiceDownloader.downloadKokoroEn() }
+            SettingsAction.RemoveKokoroVoice -> viewModelScope.launch {
+                withContext(Dispatchers.IO) { voiceDownloader.deleteKokoroEn() }
+            }
         }
+    }
+
+    /** Manual check from About. Snackbar feedback via [updateMessage]. */
+    private fun checkForUpdates() {
+        if (_updateChecking.value) return
+        viewModelScope.launch {
+            _updateChecking.value = true
+            try {
+                when (val result = updateChecker.check(appVersion)) {
+                    is UpdateCheckResult.Available -> {
+                        val release = result.release
+                        _updateAvailable.value = UpdatePrompt(
+                            version = release.version,
+                            htmlUrl = release.htmlUrl,
+                            apkUrl = release.apkUrl,
+                            currentVersion = appVersion,
+                        )
+                        preferences.setLastPromptedUpdateVersion(release.version)
+                    }
+                    UpdateCheckResult.UpToDate -> _updateMessage.value = "up-to-date"
+                    UpdateCheckResult.Failed -> _updateMessage.value = "failed"
+                }
+            } finally {
+                _updateChecking.value = false
+            }
+        }
+    }
+
+    fun clearUpdateMessage() {
+        _updateMessage.value = null
     }
 
     private fun updateTheme(transform: (ThemePreferences) -> ThemePreferences) {

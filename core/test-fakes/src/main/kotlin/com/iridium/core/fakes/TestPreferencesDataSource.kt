@@ -45,6 +45,20 @@ class TestPreferencesDataSource : IridiumPreferencesDataSource {
         crashAsked.value = asked
     }
 
+    private val checkForUpdates = MutableStateFlow(true)
+    override val checkForUpdatesOnLaunch: Flow<Boolean> = checkForUpdates
+
+    override suspend fun setCheckForUpdatesOnLaunch(enabled: Boolean) {
+        checkForUpdates.value = enabled
+    }
+
+    private val lastPromptedUpdate = MutableStateFlow<String?>(null)
+    override val lastPromptedUpdateVersion: Flow<String?> = lastPromptedUpdate
+
+    override suspend fun setLastPromptedUpdateVersion(version: String?) {
+        lastPromptedUpdate.value = version
+    }
+
     override suspend fun setOnboardingCompleted(completed: Boolean) {
         onboarding.value = completed
     }

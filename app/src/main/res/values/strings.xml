@@ -20,4 +20,9 @@
     <string name="crash_discard">Discard</string>
     <string name="crash_share_subject">Iridium crash report</string>
     <string name="crash_share_chooser">Share crash report</string>
+    <string name="update_available_title">Update available</string>
+    <string name="update_available_body">Iridium %1$s is ready. You\u2019re on %2$s.</string>
+    <string name="update_download">Download APK</string>
+    <string name="update_view_release">View release</string>
+    <string name="update_later">Later</string>
 </resources>

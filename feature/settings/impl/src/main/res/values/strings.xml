@@ -37,6 +37,16 @@
     <string name="settings_reading_page_counter">Show page counter</string>
     <string name="settings_reading_volume_keys">Volume keys turn pages</string>
 
+    <string name="settings_read_aloud_title">Read aloud voice</string>
+    <string name="settings_read_aloud_voice">Kokoro English, int8 · 103 MB · Apache-2.0</string>
+    <string name="settings_read_aloud_consent">Downloads 103 MB. Mobile data charges may apply.</string>
+    <string name="settings_read_aloud_download">Download voice</string>
+    <string name="settings_read_aloud_extracting">Preparing voice\u2026</string>
+    <string name="settings_read_aloud_ready">Voice ready</string>
+    <string name="settings_read_aloud_remove">Remove</string>
+    <string name="settings_read_aloud_retry">Retry</string>
+    <string name="settings_read_aloud_failed">Couldn\u2019t download voice: %1$s</string>
+
     <string name="settings_storage_location_title">Your library</string>
     <string name="settings_storage_remove_folder">Remove folder</string>
     <string name="settings_storage_location_subtitle">Pick folders for Iridium to scan. Books are read in place. Only covers and reading state are stored on device.</string>
@@ -71,10 +81,22 @@
     <string name="settings_about_issue_subtitle">Bugs and feature requests</string>
     <string name="settings_about_privacy">Privacy</string>
     <string name="settings_about_privacy_subtitle">On-device library and reading state</string>
-    <string name="settings_about_privacy_body">Your library and reading progress stay on this device. Iridium collects no analytics. Opening a GitHub link leaves the app and follows GitHub\u2019s privacy policy.</string>
+    <string name="settings_about_privacy_body">Your library and reading progress stay on this device. Iridium collects no analytics. The update check asks GitHub for the latest release version only. Opening a GitHub link leaves the app and follows GitHub\u2019s privacy policy.</string>
+    <string name="settings_update_check_title">Check for updates</string>
+    <string name="settings_update_check_subtitle">Ask GitHub for the latest Iridium release</string>
+    <string name="settings_update_check_on_launch_title">Check on launch</string>
+    <string name="settings_update_check_on_launch_subtitle">Look for a new release every time Iridium starts</string>
+    <string name="settings_update_available_title">Update available</string>
+    <string name="settings_update_available_body">Iridium %1$s is ready. You\u2019re on %2$s.</string>
+    <string name="settings_update_download">Download APK</string>
+    <string name="settings_update_view_release">View release</string>
+    <string name="settings_update_up_to_date">You\u2019re up to date (%1$s)</string>
+    <string name="settings_update_check_failed">Couldn\u2019t check for updates. Check your connection and try again.</string>
+    <string name="settings_update_checking">Checking\u2026</string>
     <string name="settings_about_licenses">Open-source licenses</string>
     <string name="settings_about_licenses_subtitle">Third-party libraries</string>
     <string name="settings_dialog_understood">Close</string>
+    <string name="settings_dialog_cancel">Cancel</string>
 
     <string name="settings_crash_title">Send crash reports</string>
     <string name="settings_crash_subtitle">Off by default. Reports stay on device until you share them.</string>

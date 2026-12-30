@@ -10,8 +10,11 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import org.readium.r2.navigator.epub.EpubNavigatorFactory
 import org.readium.r2.navigator.epub.EpubNavigatorFragment
 import org.readium.r2.navigator.epub.EpubPreferences
@@ -218,6 +221,15 @@ class ReaderSessionStore @Inject constructor() {
         _openInFlight.value = false
     }
 
+    /**
+     * Waits for a session to become usable after process death: either it is
+     * already published, or an open begins within [graceMs] (the restored
+     * ViewModel needs a moment to start reopening) and then publishes.
+     * Returns false when no open ever begins or an open ends unpublished.
+     */
+    suspend fun awaitRestoredSession(graceMs: Long): Boolean =
+        awaitSessionAfterRestore(_sessionReady, _openInFlight, graceMs)
+
     /** Releases the publication and book fields, leaving flags untouched. */
     private fun closeCurrent() {
         navigator = null
@@ -239,4 +251,25 @@ class ReaderSessionStore @Inject constructor() {
         initialPreferences = null
         bookId = null
     }
+}
+
+/**
+ * Restore wait behind [ReaderSessionStore.awaitRestoredSession], split out so
+ * the flag machine is testable without a real publication: ready at any point
+ * wins; an open that begins within [graceMs] gets unbounded time to publish,
+ * but an open that ends unpublished (or never begins) fails the wait.
+ */
+internal suspend fun awaitSessionAfterRestore(
+    ready: StateFlow<Boolean>,
+    openInFlight: StateFlow<Boolean>,
+    graceMs: Long,
+): Boolean {
+    if (ready.value) return true
+    val underway = withTimeoutOrNull(graceMs) {
+        combine(ready, openInFlight) { isReady, inFlight -> isReady || inFlight }.first { it }
+    } ?: return ready.value
+    if (!underway || ready.value) return ready.value
+    val (isReady, _) = combine(ready, openInFlight) { isReady, inFlight -> isReady to inFlight }
+        .first { (isReady, inFlight) -> isReady || !inFlight }
+    return isReady
 }

@@ -150,6 +150,20 @@ class DataStorePreferencesDataSourceTest {
     }
 
     @Test
+    fun `read aloud voice and rate default and round-trip`() = runTest {
+        assertEquals("kokoro-en-int8", source.readerPreferences.first().readAloudVoiceId)
+        assertEquals(1.0f, source.readerPreferences.first().readAloudRate)
+
+        source.updateReaderPreferences {
+            it.copy(readAloudVoiceId = "kokoro-en-int8", readAloudRate = 1.25f)
+        }
+
+        val reader = source.readerPreferences.first()
+        assertEquals("kokoro-en-int8", reader.readAloudVoiceId)
+        assertEquals(1.25f, reader.readAloudRate)
+    }
+
+    @Test
     fun `library display round-trips`() = runTest {
         source.updateLibraryDisplay {
             it.copy(sortOrder = LibrarySortOrder.TITLE, filter = LibraryFilter.FAVORITES, hideErrors = true)

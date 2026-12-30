@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.iridium.core.datastore.IridiumPreferencesDataSource
+import com.iridium.core.data.UpdateCheckResult
+import com.iridium.core.data.UpdateChecker
 import com.iridium.core.model.MotionStyle
 import com.iridium.core.model.ThemePreferences
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -14,6 +16,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
@@ -27,6 +30,16 @@ data class AppUiState(
     /** True until we know otherwise, so the prompt never flashes mid-load. */
     val crashConsentAsked: Boolean = true,
     val hasPendingCrashReport: Boolean = false,
+    /** Newer release found on launch; null = nothing to show. */
+    val updatePrompt: LaunchUpdatePrompt? = null,
+)
+
+/** A newer release found on launch; shown once per version. */
+data class LaunchUpdatePrompt(
+    val version: String,
+    val htmlUrl: String,
+    val apkUrl: String?,
+    val currentVersion: String,
 )
 
 @HiltViewModel
@@ -34,6 +47,7 @@ class IridiumAppViewModel @Inject constructor(
     @ApplicationContext context: Context,
     private val preferences: IridiumPreferencesDataSource,
     private val crashReporter: CrashReporter,
+    private val updateChecker: UpdateChecker,
     deepLinkNavigator: DeepLinkNavigator,
 ) : ViewModel() {
 
@@ -62,6 +76,7 @@ class IridiumAppViewModel @Inject constructor(
         )
 
     private val pendingCrash = MutableStateFlow(false)
+    private val updatePromptState = MutableStateFlow<LaunchUpdatePrompt?>(null)
     private val onboardingIncompleteAtLaunch = AtomicReference<Boolean?>(null)
 
     val uiState: StateFlow<AppUiState> = combine(
@@ -71,6 +86,7 @@ class IridiumAppViewModel @Inject constructor(
         preferences.crashReportingAsked,
         pendingCrash,
         preferences.onboardingCompleted,
+        updatePromptState,
     ) { values ->
         @Suppress("UNCHECKED_CAST")
         val crashAsked = values[3] as Boolean
@@ -86,6 +102,7 @@ class IridiumAppViewModel @Inject constructor(
             crashReportingEnabled = values[2] as Boolean,
             crashConsentAsked = crashAsked || suppressConsent,
             hasPendingCrashReport = hasPending,
+            updatePrompt = values[6] as LaunchUpdatePrompt?,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -101,6 +118,38 @@ class IridiumAppViewModel @Inject constructor(
                 if (enabled) crashReporter.install() else crashReporter.uninstall()
                 pendingCrash.value = crashReporter.pending().isNotEmpty()
             }
+        }
+        // Check-on-launch: silent, once per process, only when the user has
+        // not opted out and onboarding is already done. Failures are silent.
+        // Play builds short-circuit inside the checker (channel gate).
+        viewModelScope.launch {
+            if (!preferences.checkForUpdatesOnLaunch.first()) return@launch
+            if (!preferences.onboardingCompleted.first()) return@launch
+            when (val result = updateChecker.check(BuildConfig.VERSION_NAME)) {
+                is UpdateCheckResult.Available -> {
+                    val release = result.release
+                    val alreadyPrompted =
+                        preferences.lastPromptedUpdateVersion.first() == release.version
+                    if (!alreadyPrompted) {
+                        updatePromptState.value = LaunchUpdatePrompt(
+                            version = release.version,
+                            htmlUrl = release.htmlUrl,
+                            apkUrl = release.apkUrl,
+                            currentVersion = BuildConfig.VERSION_NAME,
+                        )
+                    }
+                }
+                UpdateCheckResult.UpToDate, UpdateCheckResult.Failed -> Unit
+            }
+        }
+    }
+
+    /** Dismiss (Later or external tap): remember so it does not re-nag. */
+    fun dismissUpdatePrompt() {
+        val version = updatePromptState.value?.version ?: return
+        updatePromptState.value = null
+        viewModelScope.launch {
+            preferences.setLastPromptedUpdateVersion(version)
         }
     }
 

@@ -41,6 +41,12 @@ interface IridiumPreferencesDataSource {
     /** True once the user has answered the crash-reporting prompt. */
     val crashReportingAsked: Flow<Boolean>
 
+    /** Check for a newer release on launch (default on; manual check ignores it). */
+    val checkForUpdatesOnLaunch: Flow<Boolean>
+
+    /** Version the update prompt was last shown for; prompts re-arm only for a newer one. */
+    val lastPromptedUpdateVersion: Flow<String?>
+
     suspend fun setOnboardingCompleted(completed: Boolean)
     suspend fun updateReaderPreferences(transform: (ReaderPreferences) -> ReaderPreferences)
 
@@ -53,6 +59,10 @@ interface IridiumPreferencesDataSource {
     suspend fun setCrashReporting(enabled: Boolean)
 
     suspend fun setCrashReportingAsked(asked: Boolean)
+
+    suspend fun setCheckForUpdatesOnLaunch(enabled: Boolean)
+
+    suspend fun setLastPromptedUpdateVersion(version: String?)
 
     /** Remembers a removed book so the next scan does not re-add it. */
     suspend fun rememberRemovedBookPath(path: String)

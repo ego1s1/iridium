@@ -149,6 +149,11 @@ fun IridiumApp(
                 // Consent-first crash reporting prompts, only once onboarding is
                 // behind us (or a pending report exists) so they never compete with the wizard.
                 if (completed == true || state.hasPendingCrashReport) {
+                    // Update prompt queues behind crash consent: only once
+                    // consent is settled does CrashPrompts go silent.
+                    if (state.crashConsentAsked && !state.hasPendingCrashReport) {
+                        UpdatePromptHost(viewModel = viewModel)
+                    }
                     CrashPrompts(
                         asked = state.crashConsentAsked,
                         enabled = state.crashReportingEnabled,

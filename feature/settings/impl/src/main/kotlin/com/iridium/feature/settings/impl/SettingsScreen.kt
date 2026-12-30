@@ -95,13 +95,27 @@ internal fun SettingsRoute(
     onLicensesClick: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
+    // The route owns the installed version (handed down from :app); the
+    // ViewModel only reads it when a manual check runs.
+    androidx.compose.runtime.LaunchedEffect(appVersion) { viewModel.appVersion = appVersion }
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val snackbarHost = remember { SnackbarHostState() }
+    val updateMessage by viewModel.updateMessage.collectAsStateWithLifecycle()
+    val upToDateText = stringResource(R.string.settings_update_up_to_date, appVersion)
+    val updateFailedText = stringResource(R.string.settings_update_check_failed)
+    updateMessage?.let { message ->
+        androidx.compose.runtime.LaunchedEffect(message) {
+            snackbarHost.showSnackbar(
+                if (message == "up-to-date") upToDateText else updateFailedText,
+            )
+            viewModel.clearUpdateMessage()
+        }
+    }
     val launchPicker = rememberLinkedFolderPicker {
         viewModel.onAction(SettingsAction.AddLinkedFolder(it))
     }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val snackbarHost = remember { SnackbarHostState() }
     val account by viewModel.driveAccount.collectAsStateWithLifecycle()
     val syncMessage by viewModel.syncMessage.collectAsStateWithLifecycle()
     val signInLauncher = rememberLauncherForActivityResult(
@@ -238,6 +252,7 @@ internal fun SettingsScreen(
             AppearanceSection(state = state, onAction = onAction)
             LibrarySection(state = state, onAction = onAction)
             ReaderSection(state = state, onAction = onAction)
+            ReadAloudSection(state = state, onAction = onAction)
             StorageSection(
                 state = state,
                 onAction = onAction,

@@ -15,8 +15,10 @@ import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.readium.r2.navigator.HyperlinkNavigator
+import org.readium.r2.navigator.epub.EpubNavigatorFactory
 import org.readium.r2.navigator.epub.EpubNavigatorFragment
 import org.readium.r2.navigator.epub.EpubPreferences
 import org.readium.r2.navigator.input.DragEvent
@@ -42,6 +44,15 @@ class ReaderHostFragment : Fragment(), EpubNavigatorFragment.Listener {
     private lateinit var store: ReaderSessionStore
 
     private var navigator: EpubNavigatorFragment? = null
+    private var locatorJob: Job? = null
+
+    /**
+     * True when this instance was restored by FragmentManager with no live
+     * session (process death). The ViewModel reopens the book asynchronously,
+     * so the fragment waits for that publish and swaps in a real navigator
+     * instead of declaring the session lost on sight.
+     */
+    private var awaitingSessionRestore = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         store = EntryPointAccessors.fromApplication(
@@ -50,26 +61,23 @@ class ReaderHostFragment : Fragment(), EpubNavigatorFragment.Listener {
         ).sessionStore()
         val factory = store.navigatorFactory
         if (factory == null) {
-            // No factory. Usually process death wiped the in-memory session,
-            // but an open may simply still be running — the UI attaches the
-            // host only once ready, so a slow open must NOT be treated as a
-            // loss or we would pop a reader that is about to succeed.
+            // No factory: usually process death wiped the in-memory session
+            // and FragmentManager restored this fragment before the ViewModel
+            // began reopening. Park on a dummy factory and let
+            // recoverRestoredSession swap in the real navigator once the
+            // reopen publishes; only a wait that never sees an open (or sees
+            // one end unpublished) is reported as a lost session.
             childFragmentManager.fragmentFactory = EpubNavigatorFragment.createDummyFactory()
+            awaitingSessionRestore = true
             super.onCreate(savedInstanceState)
-            if (!store.openInFlight.value) {
-                lifecycleScope.launch { store.emit(ReaderSessionEvent.SessionLost) }
-            }
             return
         }
-        val config = EpubNavigatorFragment.Configuration(
-            selectionActionModeCallback = selectionActionModeCallback,
-            shouldApplyInsetsPadding = false,
-        ).also { cfg ->
-            cfg.registerJavascriptInterface("IridiumReader") { _ ->
-                IridiumReaderJsInterface { src -> store.showImage(src) }
-            }
-        }
-        childFragmentManager.fragmentFactory = factory.createFragmentFactory(
+        childFragmentManager.fragmentFactory = navigatorFragmentFactory(factory)
+        super.onCreate(savedInstanceState)
+    }
+
+    private fun navigatorFragmentFactory(factory: EpubNavigatorFactory) =
+        factory.createFragmentFactory(
             initialLocator = store.initialLocator,
             initialPreferences = store.initialPreferences ?: EpubPreferences(),
             listener = this,
@@ -85,10 +93,15 @@ class ReaderHostFragment : Fragment(), EpubNavigatorFragment.Listener {
                     store.tryEmit(ReaderSessionEvent.PageLoaded)
                 }
             },
-            configuration = config,
+            configuration = EpubNavigatorFragment.Configuration(
+                selectionActionModeCallback = selectionActionModeCallback,
+                shouldApplyInsetsPadding = false,
+            ).also { cfg ->
+                cfg.registerJavascriptInterface("IridiumReader") { _ ->
+                    IridiumReaderJsInterface { src -> store.showImage(src) }
+                }
+            },
         )
-        super.onCreate(savedInstanceState)
-    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -112,15 +125,52 @@ class ReaderHostFragment : Fragment(), EpubNavigatorFragment.Listener {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        if (awaitingSessionRestore) {
+            viewLifecycleOwner.lifecycleScope.launch { recoverRestoredSession(view) }
+            return
+        }
+        attachNavigator()
+    }
+
+    /**
+     * Replaces the dummy navigator FragmentManager restored after process
+     * death with a fresh one built from the reopened session, at the saved
+     * locator. The host refuses to re-add itself when a restored fragment is
+     * found, so this fragment must heal its own child or the reader would
+     * park on the dummy forever.
+     */
+    private suspend fun recoverRestoredSession(root: View) {
+        val recovered = store.awaitRestoredSession(RESTORE_GRACE_MS)
+        if (!isAdded) return
+        val factory = store.navigatorFactory
+        if (!recovered || factory == null) {
+            store.emit(ReaderSessionEvent.SessionLost)
+            return
+        }
+        awaitingSessionRestore = false
+        childFragmentManager.fragmentFactory = navigatorFragmentFactory(factory)
+        val existing = childFragmentManager.findFragmentByTag(NAVIGATOR_TAG)
+        childFragmentManager.beginTransaction().apply {
+            existing?.let { remove(it) }
+            add(root.id, EpubNavigatorFragment::class.java, null, NAVIGATOR_TAG)
+        }.commitAllowingStateLoss()
+        childFragmentManager.executePendingTransactions()
+        attachNavigator()
+    }
+
+    private fun attachNavigator() {
         val nav = childFragmentManager.findFragmentByTag(NAVIGATOR_TAG) as? EpubNavigatorFragment
             ?: return
+        if (navigator === nav) return
+        navigator?.removeInputListener(chromeTapListener)
         navigator = nav
         store.navigator = nav
         nav.addInputListener(chromeTapListener)
         viewLifecycleOwner.lifecycleScope.launch {
             store.emit(ReaderSessionEvent.NavigatorAttached)
         }
-        viewLifecycleOwner.lifecycleScope.launch {
+        locatorJob?.cancel()
+        locatorJob = viewLifecycleOwner.lifecycleScope.launch {
             nav.currentLocator.collect { store.onLocator(it) }
         }
     }
@@ -128,6 +178,8 @@ class ReaderHostFragment : Fragment(), EpubNavigatorFragment.Listener {
     override fun onDestroyView() {
         selectionMode?.finish()
         selectionMode = null
+        locatorJob?.cancel()
+        locatorJob = null
         navigator?.let {
             it.removeInputListener(chromeTapListener)
         }
@@ -265,6 +317,9 @@ class ReaderHostFragment : Fragment(), EpubNavigatorFragment.Listener {
 
     companion object {
         const val NAVIGATOR_TAG = "iridium_epub_navigator"
+
+        /** Grace for the restored ViewModel to begin reopening before the session counts as lost. */
+        const val RESTORE_GRACE_MS = 15_000L
         private const val ACTION_DICTIONARY = 1
         private const val ACTION_WEB_SEARCH = 2
         private const val SELECTION_PUBLISH_DELAY_MS = 250L

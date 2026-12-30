@@ -79,6 +79,8 @@ internal class DataStorePreferencesDataSource @Inject constructor(
             lineHeight = this[LINE_HEIGHT] ?: 1.55f,
             customThemes = this[CUSTOM_THEMES].orEmpty().mapNotNull(::decodeCustomTheme).toImmutableList(),
             customThemeId = this[CUSTOM_THEME_ID],
+            readAloudVoiceId = this[READ_ALOUD_VOICE_ID] ?: "kokoro-en-int8",
+            readAloudRate = this[READ_ALOUD_RATE] ?: 1.0f,
         )
 
     /**
@@ -108,6 +110,8 @@ internal class DataStorePreferencesDataSource @Inject constructor(
             prefs[PAGE_MARGINS] = updated.pageMargins
             prefs[LINE_HEIGHT] = updated.lineHeight
             prefs[CUSTOM_THEMES] = updated.customThemes.map(::encodeCustomTheme).toSet()
+            prefs[READ_ALOUD_VOICE_ID] = updated.readAloudVoiceId
+            prefs[READ_ALOUD_RATE] = updated.readAloudRate
             val customId = updated.customThemeId
             if (customId == null) {
                 prefs.remove(CUSTOM_THEME_ID)
@@ -235,6 +239,23 @@ internal class DataStorePreferencesDataSource @Inject constructor(
         dataStore.edit { it[CRASH_REPORTING_ASKED] = asked }
     }
 
+    override val checkForUpdatesOnLaunch: Flow<Boolean> =
+        dataStore.data.catchOnCorruption().map { it[CHECK_FOR_UPDATES_ON_LAUNCH] ?: true }
+
+    override suspend fun setCheckForUpdatesOnLaunch(enabled: Boolean) {
+        dataStore.edit { it[CHECK_FOR_UPDATES_ON_LAUNCH] = enabled }
+    }
+
+    override val lastPromptedUpdateVersion: Flow<String?> =
+        dataStore.data.catchOnCorruption().map { it[LAST_PROMPTED_UPDATE_VERSION] }
+
+    override suspend fun setLastPromptedUpdateVersion(version: String?) {
+        dataStore.edit {
+            if (version == null) it.remove(LAST_PROMPTED_UPDATE_VERSION)
+            else it[LAST_PROMPTED_UPDATE_VERSION] = version
+        }
+    }
+
     override suspend fun setOnboardingCompleted(completed: Boolean) {
         dataStore.edit { it[ONBOARDING_COMPLETED] = completed }
     }
@@ -243,6 +264,8 @@ internal class DataStorePreferencesDataSource @Inject constructor(
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
         val CRASH_REPORTING_ENABLED = booleanPreferencesKey("crash_reporting_enabled")
         val CRASH_REPORTING_ASKED = booleanPreferencesKey("crash_reporting_asked")
+        val CHECK_FOR_UPDATES_ON_LAUNCH = booleanPreferencesKey("check_for_updates_on_launch")
+        val LAST_PROMPTED_UPDATE_VERSION = stringPreferencesKey("last_prompted_update_version")
         val FONT_SCALE = floatPreferencesKey("font_scale")
         val FONT_FAMILY = stringPreferencesKey("font_family")
         val TEXT_ALIGN = stringPreferencesKey("text_align")
@@ -271,6 +294,8 @@ internal class DataStorePreferencesDataSource @Inject constructor(
         val LINE_HEIGHT = floatPreferencesKey("line_height")
         val CUSTOM_THEMES = stringSetPreferencesKey("custom_themes")
         val CUSTOM_THEME_ID = stringPreferencesKey("custom_theme_id")
+        val READ_ALOUD_VOICE_ID = stringPreferencesKey("read_aloud_voice_id")
+        val READ_ALOUD_RATE = floatPreferencesKey("read_aloud_rate")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
         val APP_COLOR_SCHEME = stringPreferencesKey("app_color_scheme")

@@ -65,10 +65,14 @@ class IridiumApplication : Application(), SingletonImageLoader.Factory {
         super.onTrimMemory(level)
         val cache = SingletonImageLoader.get(this).memoryCache ?: return
         when {
-            level >= TRIM_MEMORY_BACKGROUND || level == TRIM_MEMORY_RUNNING_CRITICAL -> {
+            // UI hidden means the app was backgrounded: drop every decoded
+            // cover. They are re-decoded from app-private files on return,
+            // and handing ~15% of the heap back while idle is what keeps the
+            // cached process (and the open book) alive instead of LMK-killed.
+            level >= TRIM_MEMORY_UI_HIDDEN || level == TRIM_MEMORY_RUNNING_CRITICAL -> {
                 cache.clear()
             }
-            level >= TRIM_MEMORY_UI_HIDDEN || level == TRIM_MEMORY_RUNNING_LOW -> {
+            level >= TRIM_MEMORY_RUNNING_LOW -> {
                 cache.trimToSize(cache.maxSize / 2)
             }
         }

@@ -15,6 +15,8 @@ dependencies {
     implementation(project(":core:model"))
     implementation(project(":core:datastore"))
     implementation(project(":core:data"))
+    implementation(project(":core:tts"))
+    implementation(project(":core:tts-engine"))
     // Drive sign-in lives in :core:data behind DriveSignIn, so this module
     // needs no vendor SDK.
     implementation(libs.kotlinx.serialization.json)
