@@ -17,7 +17,7 @@ ship inside the vendored archive and the downloaded model archive.
   The model files include the upstream `LICENSE` and `README.md`.
 - Provenance: https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/kokoro-int8-en-v0_19.tar.bz2
 - Size: 103,248,205 bytes
-- SHA-256: `c9f0dd393615805b0bab050c340834d5e732aec91c0e860cd30e982c08bd`
+- SHA-256: `c9f0dd393615805b0bab050c340834d5e684e732aec91c0e860cd30e982c08bd`
 
 ## Embedded grapheme-to-phoneme data
 

@@ -147,6 +147,11 @@ class VoiceDownloader(
                             onProgress(fraction)
                         }
                     }
+                    if (totalBytes > 0L && downloaded != totalBytes) {
+                        throw IOException(
+                            "Voice model download incomplete ($downloaded of $totalBytes bytes)",
+                        )
+                    }
                 }
             }
             return digest.digest().joinToString("") { byte -> "%02x".format(byte) }
@@ -205,7 +210,7 @@ class VoiceDownloader(
 
         /** SHA-256 of the pinned archive. Must match the voice pack registry. */
         const val KOKORO_EN_SHA256 =
-            "c9f0dd393615805b0bab050c340834d5e732aec91c0e860cd30e982c08bd"
+            "c9f0dd393615805b0bab050c340834d5e684e732aec91c0e860cd30e982c08bd"
 
         /** Byte size of the pinned archive. */
         const val KOKORO_EN_DOWNLOAD_SIZE_BYTES = 103_248_205L

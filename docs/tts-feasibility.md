@@ -98,7 +98,7 @@ Each unit ends in a check. Do not advance on a red unit.
 
 ## Implementation note
 
-The first neural voice wired is Kokoro-82M int8, downloaded at runtime as an opt-in in settings. The English v0.19 int8 package is 103,248,205 bytes with SHA-256 `c9f0dd393615805b0bab050c340834d5e732aec91c0e860cd30e982c08bd` [measured]. It runs through a vendored sherpa-onnx 1.13.8 static AAR in `:core:tts-engine`. Version 1 keeps the phonemizer inside the library, so rare words in book text get pronounced. The cost is license posture. The native library embeds GPL-3.0 phonemizer code. Notices live in `core/tts-engine/NOTICE.md`. The alternative, version 2 with a lexicon only, drops unknown words from the audio. That trade is explicit, not accidental.
+The first neural voice wired is Kokoro-82M int8, downloaded at runtime as an opt-in in settings. The English v0.19 int8 package is 103,248,205 bytes with SHA-256 `c9f0dd393615805b0bab050c340834d5e684e732aec91c0e860cd30e982c08bd` [measured]. It runs through a vendored sherpa-onnx 1.13.8 static AAR in `:core:tts-engine`. Version 1 keeps the phonemizer inside the library, so rare words in book text get pronounced. The cost is license posture. The native library embeds GPL-3.0 phonemizer code. Notices live in `core/tts-engine/NOTICE.md`. The alternative, version 2 with a lexicon only, drops unknown words from the audio. That trade is explicit, not accidental.
 
 Kokoro stays opt-in for the speed reason given above. Live Kokoro narration can gap on mid-range phones. The gate is the unit 5 device bake-off. Until that passes on a target device, playback with this voice is a user-chosen quality trade, not the silent default.
 
