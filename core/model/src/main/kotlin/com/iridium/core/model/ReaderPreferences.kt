@@ -58,10 +58,6 @@ data class ReaderPreferences(
     /** User palettes; [customThemeId] selects the active one (null = preset). */
     val customThemes: ImmutableList<CustomReaderTheme> = persistentListOf(),
     val customThemeId: String? = null,
-    /** Voice pack used for read-aloud playback. */
-    val readAloudVoiceId: String = "kokoro-en-int8",
-    /** Playback speed multiplier for read-aloud playback. */
-    val readAloudRate: Float = 1.0f,
 )
 
 /** Exact page colors after resolving a custom theme over the preset. */

@@ -20,24 +20,18 @@ import com.iridium.core.model.MotionStyle
 import com.iridium.core.model.ReaderPreferences
 import com.iridium.core.model.ThemeMode
 import com.iridium.core.model.ThemePreferences
-import com.iridium.core.ttsengine.VoiceDownloadState
-import com.iridium.core.ttsengine.VoiceDownloader
-import com.iridium.core.ttsengine.VoiceModelStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
@@ -47,8 +41,6 @@ class SettingsViewModel @Inject constructor(
     private val sync: DriveSyncManager,
     private val driveSignIn: DriveSignIn,
     private val updateChecker: UpdateChecker,
-    private val voiceDownloader: VoiceDownloader,
-    private val voiceModelStore: VoiceModelStore,
     private val updateChannel: UpdateChannel = UpdateChannel.GITHUB,
 ) : ViewModel() {
 
@@ -136,23 +128,6 @@ class SettingsViewModel @Inject constructor(
         .mapLatest { folders -> folders - grants.persistedReadUris() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
-    private fun kokoroInstalled(): Boolean =
-        runCatching { voiceModelStore.isInstalled(VoiceDownloader.KOKORO_EN_VOICE_ID) }.getOrDefault(false)
-
-    /** Voice download row state; falls back to the on-disk check if the
-     * download flow fails, so an installed voice never reads as missing. */
-    private val readAloudVoice: StateFlow<ReadAloudVoiceUi> = voiceDownloader.state
-        .map { downloadState -> downloadState.toReadAloudUi(kokoroInstalled()) }
-        .catch { error ->
-            if (error is CancellationException) throw error
-            emit(VoiceDownloadState.Idle.toReadAloudUi(kokoroInstalled()))
-        }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = voiceDownloader.state.value.toReadAloudUi(kokoroInstalled()),
-        )
-
     val uiState: StateFlow<SettingsUiState> = combine(
         preferences.themePreferences,
         preferences.motionStyle,
@@ -164,7 +139,6 @@ class SettingsViewModel @Inject constructor(
         preferences.checkForUpdatesOnLaunch,
         _updateChecking,
         _updateAvailable,
-        readAloudVoice,
     ) { args ->
         @Suppress("UNCHECKED_CAST")
         SettingsUiState(
@@ -179,7 +153,6 @@ class SettingsViewModel @Inject constructor(
             updateChecking = args[8] as Boolean,
             updateAvailable = args[9] as UpdatePrompt?,
             updatesSupported = updateChannel.allowGithub,
-            readAloudVoice = args[10] as ReadAloudVoiceUi,
         )
     }.catch { error ->
         // A failed read would otherwise cancel the state flow and leave the
@@ -249,10 +222,6 @@ class SettingsViewModel @Inject constructor(
                 preferences.setCheckForUpdatesOnLaunch(action.enabled)
             }
             SettingsAction.DismissUpdatePrompt -> _updateAvailable.value = null
-            SettingsAction.DownloadKokoroVoice -> viewModelScope.launch { voiceDownloader.downloadKokoroEn() }
-            SettingsAction.RemoveKokoroVoice -> viewModelScope.launch {
-                withContext(Dispatchers.IO) { voiceDownloader.deleteKokoroEn() }
-            }
         }
     }
 

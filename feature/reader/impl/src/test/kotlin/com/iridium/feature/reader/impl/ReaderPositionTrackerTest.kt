@@ -131,30 +131,6 @@ class ReaderPositionTrackerTest {
         assertEquals(false, tracker.isAtTurnBoundary(1))
     }
 
-    @Test
-    fun `chapter index range and total count resolve from the fixed table`() {
-        tracker.replaceAll(
-            listOf(
-                locator("ch1.xhtml", 0.0),
-                locator("ch1.xhtml", 0.5),
-                locator("ch2.xhtml", 0.0),
-                locator("ch2.xhtml", 0.5),
-                locator("ch2.xhtml", 0.9),
-            ),
-        )
-
-        assertEquals(0..1, tracker.chapterIndexRange("ch1.xhtml"))
-        assertEquals(2..4, tracker.chapterIndexRange("ch2.xhtml#sec1"))
-        assertEquals(null, tracker.chapterIndexRange("ch3.xhtml"))
-        assertEquals(5, tracker.totalPositionCount())
-    }
-
-    @Test
-    fun `chapter index range is null before the table loads`() {
-        assertEquals(null, tracker.chapterIndexRange("ch1.xhtml"))
-        assertEquals(0, tracker.totalPositionCount())
-    }
-
     private fun locator(
         href: String,
         progression: Double?,

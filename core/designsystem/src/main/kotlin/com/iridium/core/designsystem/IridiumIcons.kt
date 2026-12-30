@@ -45,7 +45,6 @@ import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.MotionPhotosOn
 import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.material.icons.rounded.Palette
-import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Remove
@@ -113,7 +112,6 @@ object IridiumIcons {
     val NewReleases: ImageVector by lazy(LazyThreadSafetyMode.NONE) { Icons.Rounded.NewReleases }
     val Next: ImageVector by lazy(LazyThreadSafetyMode.NONE) { Icons.AutoMirrored.Rounded.NavigateNext }
     val Palette: ImageVector by lazy(LazyThreadSafetyMode.NONE) { Icons.Rounded.Palette }
-    val Pause: ImageVector by lazy(LazyThreadSafetyMode.NONE) { Icons.Rounded.Pause }
     val Play: ImageVector by lazy(LazyThreadSafetyMode.NONE) { Icons.Rounded.PlayArrow }
     val Previous: ImageVector by lazy(LazyThreadSafetyMode.NONE) { Icons.AutoMirrored.Rounded.NavigateBefore }
     val Refresh: ImageVector by lazy(LazyThreadSafetyMode.NONE) { Icons.Rounded.Refresh }

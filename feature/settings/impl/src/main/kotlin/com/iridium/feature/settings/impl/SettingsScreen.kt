@@ -252,7 +252,6 @@ internal fun SettingsScreen(
             AppearanceSection(state = state, onAction = onAction)
             LibrarySection(state = state, onAction = onAction)
             ReaderSection(state = state, onAction = onAction)
-            ReadAloudSection(state = state, onAction = onAction)
             StorageSection(
                 state = state,
                 onAction = onAction,

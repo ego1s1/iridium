@@ -14,7 +14,6 @@ dependencies {
     implementation(project(":core:common"))
     implementation(project(":core:database"))
     implementation(project(":core:datastore"))
-    implementation(project(":core:tts"))
     implementation(project(":epub-core"))
     implementation(project(":epub-engine"))
     implementation(project(":epub-native"))

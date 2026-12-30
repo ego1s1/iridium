@@ -79,8 +79,6 @@ internal class DataStorePreferencesDataSource @Inject constructor(
             lineHeight = this[LINE_HEIGHT] ?: 1.55f,
             customThemes = this[CUSTOM_THEMES].orEmpty().mapNotNull(::decodeCustomTheme).toImmutableList(),
             customThemeId = this[CUSTOM_THEME_ID],
-            readAloudVoiceId = this[READ_ALOUD_VOICE_ID] ?: "kokoro-en-int8",
-            readAloudRate = this[READ_ALOUD_RATE] ?: 1.0f,
         )
 
     /**
@@ -110,8 +108,6 @@ internal class DataStorePreferencesDataSource @Inject constructor(
             prefs[PAGE_MARGINS] = updated.pageMargins
             prefs[LINE_HEIGHT] = updated.lineHeight
             prefs[CUSTOM_THEMES] = updated.customThemes.map(::encodeCustomTheme).toSet()
-            prefs[READ_ALOUD_VOICE_ID] = updated.readAloudVoiceId
-            prefs[READ_ALOUD_RATE] = updated.readAloudRate
             val customId = updated.customThemeId
             if (customId == null) {
                 prefs.remove(CUSTOM_THEME_ID)
@@ -302,8 +298,6 @@ internal class DataStorePreferencesDataSource @Inject constructor(
         val LINE_HEIGHT = floatPreferencesKey("line_height")
         val CUSTOM_THEMES = stringSetPreferencesKey("custom_themes")
         val CUSTOM_THEME_ID = stringPreferencesKey("custom_theme_id")
-        val READ_ALOUD_VOICE_ID = stringPreferencesKey("read_aloud_voice_id")
-        val READ_ALOUD_RATE = floatPreferencesKey("read_aloud_rate")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
         val APP_COLOR_SCHEME = stringPreferencesKey("app_color_scheme")

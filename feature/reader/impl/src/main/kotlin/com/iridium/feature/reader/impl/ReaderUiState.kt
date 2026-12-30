@@ -36,10 +36,6 @@ sealed interface ReaderUiState {
         val contentReady: Boolean = false,
         /** Theme chooser sheet (dock colorscheme button) is open. */
         val themeSheetOpen: Boolean = false,
-        /** Read-aloud is actively playing. */
-        val narrationPlaying: Boolean = false,
-        /** Read-aloud was tapped but no voice pack is installed. */
-        val narrationVoiceMissing: Boolean = false,
     ) : ReaderUiState
 
     /** Book row vanished (removed elsewhere). */
@@ -75,7 +71,6 @@ sealed interface ReaderAction {
     data object WebSearchSelection : ReaderAction
     data object DismissImage : ReaderAction
     data class SeekTo(val progression: Float) : ReaderAction
-    data object ToggleNarration : ReaderAction
     data class GoTocEntry(val entry: TocEntry) : ReaderAction
     data class GoForward(val animated: Boolean = true) : ReaderAction
     data class GoBackward(val animated: Boolean = true) : ReaderAction

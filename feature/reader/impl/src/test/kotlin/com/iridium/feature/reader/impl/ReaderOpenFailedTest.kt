@@ -123,8 +123,6 @@ class ReaderOpenFailedTest {
             preferences = TestPreferencesDataSource(),
             opener = FakeOpener(),
             dictionaryLookup = FakeDictionaryLookup(),
-            speechEngine = FakeSpeechEngine(),
-            narrationTextSource = testNarrationTextSource(),
             store = ReaderSessionStore(),
             appScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
         )

@@ -8,7 +8,6 @@ import com.iridium.core.model.MotionStyle
 import com.iridium.core.model.ReaderPreferences
 import com.iridium.core.model.ThemeMode
 import com.iridium.core.model.ThemePreferences
-import com.iridium.core.ttsengine.VoiceDownloadState
 
 data class SettingsUiState(
     val theme: ThemePreferences = ThemePreferences(),
@@ -23,7 +22,6 @@ data class SettingsUiState(
     val updateAvailable: UpdatePrompt? = null,
     /** False on Play builds: the update rows hide entirely. */
     val updatesSupported: Boolean = true,
-    val readAloudVoice: ReadAloudVoiceUi = ReadAloudVoiceUi.NotDownloaded,
 )
 
 /** A newer release found by the update check; shown as a dialog. */
@@ -60,29 +58,5 @@ sealed interface SettingsAction {
 
     /** Forget a revoked folder (also releases its persisted grant). */
     data class RemoveLinkedFolder(val uri: String) : SettingsAction
-
-    data object DownloadKokoroVoice : SettingsAction
-    data object RemoveKokoroVoice : SettingsAction
-}
-
-/** Read-aloud voice row state in Settings. */
-sealed interface ReadAloudVoiceUi {
-    data object NotDownloaded : ReadAloudVoiceUi
-    data class Downloading(val fraction: Float) : ReadAloudVoiceUi
-    data object Extracting : ReadAloudVoiceUi
-    data object Ready : ReadAloudVoiceUi
-    data class Failed(val message: String) : ReadAloudVoiceUi
-}
-
-/** Maps engine download progress onto the settings voice row. */
-fun VoiceDownloadState.toReadAloudUi(installed: Boolean): ReadAloudVoiceUi {
-    if (installed) return ReadAloudVoiceUi.Ready
-    return when (this) {
-        VoiceDownloadState.Idle -> ReadAloudVoiceUi.NotDownloaded
-        is VoiceDownloadState.Downloading -> ReadAloudVoiceUi.Downloading(fraction)
-        VoiceDownloadState.Extracting -> ReadAloudVoiceUi.Extracting
-        VoiceDownloadState.Ready -> ReadAloudVoiceUi.Ready
-        is VoiceDownloadState.Failed -> ReadAloudVoiceUi.Failed(message = reason)
-    }
 }
 

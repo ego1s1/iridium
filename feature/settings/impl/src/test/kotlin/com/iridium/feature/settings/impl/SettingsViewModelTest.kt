@@ -13,9 +13,6 @@ import com.iridium.core.model.LibrarySortOrder
 import com.iridium.core.model.MotionStyle
 import com.iridium.core.model.ThemeMode
 import com.iridium.core.testing.TestDispatcherRule
-import com.iridium.core.ttsengine.VoiceDownloader
-import com.iridium.core.ttsengine.VoiceModelStore
-import java.io.File
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -27,21 +24,11 @@ import kotlinx.coroutines.Dispatchers
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.TemporaryFolder
 
 class SettingsViewModelTest {
 
     @get:Rule
     val dispatcherRule = TestDispatcherRule()
-
-    @get:Rule
-    val temporaryFolder = TemporaryFolder()
-
-    private val voiceStore: VoiceModelStore
-        get() = VoiceModelStore(temporaryFolder.root)
-
-    private val voiceDownloader: VoiceDownloader
-        get() = VoiceDownloader(voiceStore, Dispatchers.Unconfined)
 
     private val preferences = TestPreferencesDataSource()
     private val backup = LibraryBackupManager(TestBooksRepository())
@@ -63,8 +50,6 @@ class SettingsViewModelTest {
             sync,
             driveSignIn,
             updateChecker,
-            voiceDownloader,
-            voiceStore,
         )
     }
 
@@ -157,8 +142,6 @@ class SettingsViewModelTest {
             sync,
             driveSignIn,
             updateChecker,
-            voiceDownloader,
-            voiceStore,
         )
         preferences.addLinkedFolder("content://trees/kept")
         preferences.addLinkedFolder("content://trees/lost")
@@ -179,8 +162,6 @@ class SettingsViewModelTest {
             sync,
             FakeDriveSignIn(isSupported = false),
             updateChecker,
-            voiceDownloader,
-            voiceStore,
         )
         assertFalse(unsupported.driveSupported)
         assertNull(unsupported.driveSignInIntent())
@@ -207,8 +188,6 @@ class SettingsViewModelTest {
             sync,
             driveSignIn,
             updateChecker,
-            voiceDownloader,
-            voiceStore,
         )
         preferences.addLinkedFolder("content://trees/old")
 
@@ -216,58 +195,5 @@ class SettingsViewModelTest {
 
         assertEquals(listOf("content://trees/old"), grants.released)
         assertTrue(preferences.linkedFolders.first().isEmpty())
-    }
-
-    @Test
-    fun `read aloud voice starts not downloaded without an installed pack`() = runTest {
-        assertEquals(ReadAloudVoiceUi.NotDownloaded, viewModel.uiState.first().readAloudVoice)
-    }
-
-    @Test
-    fun `read aloud voice starts ready when the pack is installed`() = runTest {
-        installKokoroPack()
-        val scoped = SettingsViewModel(
-            preferences,
-            FakeSafGrantStore(),
-            backup,
-            sync,
-            driveSignIn,
-            updateChecker,
-            voiceDownloader,
-            voiceStore,
-        )
-
-        assertEquals(ReadAloudVoiceUi.Ready, scoped.uiState.first().readAloudVoice)
-    }
-
-    @Test
-    fun `removing the read aloud voice deletes the pack`() = runTest {
-        installKokoroPack()
-        val scoped = SettingsViewModel(
-            preferences,
-            FakeSafGrantStore(),
-            backup,
-            sync,
-            driveSignIn,
-            updateChecker,
-            voiceDownloader,
-            voiceStore,
-        )
-        assertEquals(ReadAloudVoiceUi.Ready, scoped.uiState.first().readAloudVoice)
-
-        scoped.onAction(SettingsAction.RemoveKokoroVoice)
-
-        val state = scoped.uiState.first { it.readAloudVoice == ReadAloudVoiceUi.NotDownloaded }
-        assertEquals(ReadAloudVoiceUi.NotDownloaded, state.readAloudVoice)
-        assertFalse(voiceStore.isInstalled(VoiceDownloader.KOKORO_EN_VOICE_ID))
-    }
-
-    private fun installKokoroPack() {
-        val installDir = voiceStore.installDir(VoiceDownloader.KOKORO_EN_VOICE_ID)
-        for (relative in VoiceModelStore.REQUIRED_FILES) {
-            val file = File(installDir, relative)
-            file.parentFile?.mkdirs()
-            file.writeBytes(byteArrayOf(1))
-        }
     }
 }

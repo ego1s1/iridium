@@ -37,16 +37,6 @@
     <string name="settings_reading_page_counter">Show page counter</string>
     <string name="settings_reading_volume_keys">Volume keys turn pages</string>
 
-    <string name="settings_read_aloud_title">Read aloud voice</string>
-    <string name="settings_read_aloud_voice">Kokoro English, int8 · 103 MB · Apache-2.0</string>
-    <string name="settings_read_aloud_consent">Downloads 103 MB. Mobile data charges may apply.</string>
-    <string name="settings_read_aloud_download">Download voice</string>
-    <string name="settings_read_aloud_extracting">Preparing voice\u2026</string>
-    <string name="settings_read_aloud_ready">Voice ready</string>
-    <string name="settings_read_aloud_remove">Remove</string>
-    <string name="settings_read_aloud_retry">Retry</string>
-    <string name="settings_read_aloud_failed">Couldn\u2019t download voice: %1$s</string>
-
     <string name="settings_storage_location_title">Your library</string>
     <string name="settings_storage_remove_folder">Remove folder</string>
     <string name="settings_storage_location_subtitle">Pick folders for Iridium to scan. Books are read in place. Only covers and reading state are stored on device.</string>
