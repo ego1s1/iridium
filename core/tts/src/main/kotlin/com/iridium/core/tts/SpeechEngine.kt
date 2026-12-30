@@ -17,7 +17,16 @@ class GeneratedSpeech(
     override fun hashCode(): Int = 31 * sampleRateHz + samples.contentHashCode()
 }
 
-/** Blocking per-utterance synthesis, called from a producer thread. */
+/** A synthesis call exceeded its deadline and was abandoned by the engine. */
+class SynthesisTimeoutException(message: String) : Exception(message)
+
+/**
+ * Blocking per-utterance synthesis, called from a producer thread.
+ *
+ * Implementations must bound every call: a wedged native call throws
+ * [SynthesisTimeoutException] instead of blocking forever. Empty audio is
+ * reserved for blank text or a missing voice. Other failures may throw.
+ */
 interface SpeechEngine {
     fun availableVoices(): List<VoicePack>
 
