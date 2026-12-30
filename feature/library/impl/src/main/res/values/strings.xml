@@ -53,4 +53,8 @@
     <string name="library_snack_scan_failed">Couldn\'t scan that folder</string>
     <string name="library_snack_delete_failed">Couldn\'t delete this ebook</string>
     <string name="library_rescan">Rescan library</string>
+    <string name="library_dead_folders_title">Folder access lost</string>
+    <string name="library_dead_folders_body">%1$s\nAccess was lost, so books in these folders won\'t update until it is granted again.</string>
+    <string name="library_dead_folders_readd">Re-add folder</string>
+    <string name="library_dead_folders_not_now">Not now</string>
 </resources>

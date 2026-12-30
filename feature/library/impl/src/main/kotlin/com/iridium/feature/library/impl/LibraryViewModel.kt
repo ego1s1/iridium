@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.iridium.core.data.BooksRepository
 import com.iridium.core.data.ContentHit
 import com.iridium.core.datastore.IridiumPreferencesDataSource
+import com.iridium.core.datastore.SafGrantStore
 import com.iridium.core.model.Book
 import com.iridium.core.model.LibraryDisplay
 import com.iridium.core.model.LibraryQuery
@@ -28,6 +29,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -44,6 +46,7 @@ class LibraryViewModel @Inject constructor(
     private val savedStateHandle: SavedStateHandle,
     private val repository: BooksRepository,
     private val preferences: IridiumPreferencesDataSource,
+    private val grants: SafGrantStore,
     private val launchScanGate: LaunchScanGate = LaunchScanGate(),
 ) : ViewModel() {
 
@@ -111,29 +114,70 @@ class LibraryViewModel @Inject constructor(
             initialValue = emptyList(),
         )
 
+    /**
+     * Bumped after a folder pick and after each scan pass. The revoked set
+     * otherwise only recomputes on linked-folder changes, so restoring a
+     * grant for the same URI string would leave it stale.
+     */
+    private val folderAccessRefresh = MutableStateFlow(0)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val revokedFolders: StateFlow<Set<String>> = combine(
+        preferences.linkedFolders,
+        folderAccessRefresh,
+    ) { folders, _ -> folders }
+        .mapLatest { folders -> folders - grants.persistedReadUris() }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.Eagerly,
+            initialValue = emptySet(),
+        )
+
+    private val deadFolders: StateFlow<DeadFolders> = combine(
+        revokedFolders,
+        preferences.warnedDeadFolders,
+    ) { dead, warned ->
+        DeadFolders(
+            names = dead.map(::deadFolderDisplayName).sorted().toImmutableList(),
+            show = dead.isNotEmpty() && dead != warned,
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.Eagerly,
+        initialValue = DeadFolders(persistentListOf(), false),
+    )
+
     val uiState: StateFlow<LibraryUiState> = combine(
-        combine(books, query, ::Shelf),
-        combine(filterOpen, _libraryReady, ::Chrome),
-        combine(indexProgress, contentHits, ::Indexing),
-        preferences.libraryDisplay,
-        combine(menuBook, menuDeleteConfirm, ::MenuChrome),
-    ) { shelf, chrome, indexing, display, menu ->
-        // Refresh the retained snapshot against the live list so the sheet
-        // never shows stale progress/bookmarks; fall back to the snapshot so
-        // the menu survives filtering the book out of the grid.
-        val menuBook = menu.book?.let { retained ->
-            shelf.books.firstOrNull { it.id == retained.id } ?: retained
-        }
-        LibraryUiState(
-            books = shelf.books.toImmutableList(),
-            query = shelf.query,
-            filterOpen = chrome.filterOpen,
-            indexProgress = indexing.progress,
-            contentHits = indexing.contentHits.toImmutableList(),
-            display = display,
-            menuBook = menuBook,
-            menuDeleteConfirm = menu.deleteConfirm,
-            ready = chrome.ready,
+        combine(
+            combine(books, query, ::Shelf),
+            combine(filterOpen, _libraryReady, ::Chrome),
+            combine(indexProgress, contentHits, ::Indexing),
+            preferences.libraryDisplay,
+            combine(menuBook, menuDeleteConfirm, ::MenuChrome),
+        ) { shelf, chrome, indexing, display, menu ->
+            // Refresh the retained snapshot against the live list so the sheet
+            // never shows stale progress/bookmarks; fall back to the snapshot so
+            // the menu survives filtering the book out of the grid.
+            val menuBook = menu.book?.let { retained ->
+                shelf.books.firstOrNull { it.id == retained.id } ?: retained
+            }
+            LibraryUiState(
+                books = shelf.books.toImmutableList(),
+                query = shelf.query,
+                filterOpen = chrome.filterOpen,
+                indexProgress = indexing.progress,
+                contentHits = indexing.contentHits.toImmutableList(),
+                display = display,
+                menuBook = menuBook,
+                menuDeleteConfirm = menu.deleteConfirm,
+                ready = chrome.ready,
+            )
+        },
+        deadFolders,
+    ) { state, dead ->
+        state.copy(
+            deadFolderNames = dead.names,
+            showDeadFoldersDialog = dead.show,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -230,8 +274,13 @@ class LibraryViewModel @Inject constructor(
             LibraryAction.OpenFilter -> filterOpen.value = true
             LibraryAction.CloseFilter -> filterOpen.value = false
             LibraryAction.Rescan -> scan()
+            LibraryAction.DismissDeadFolders -> viewModelScope.launch {
+                preferences.setWarnedDeadFolders(revokedFolders.value)
+            }
             is LibraryAction.AddLinkedFolder -> viewModelScope.launch {
                 preferences.addLinkedFolder(action.uri)
+                folderAccessRefresh.update { it + 1 }
+                scan()
             }
             is LibraryAction.RemoveBook -> remove(action.bookId)
             is LibraryAction.OpenMenu -> {
@@ -273,6 +322,12 @@ class LibraryViewModel @Inject constructor(
     private data class Indexing(
         val progress: IndexProgress?,
         val contentHits: List<ContentHit>,
+    )
+
+    /** Lost-access warning state: names for the dialog plus its visibility. */
+    private data class DeadFolders(
+        val names: kotlinx.collections.immutable.ImmutableList<String>,
+        val show: Boolean,
     )
 
     /** Ephemeral menu chrome kept out of the query/data flows. */
@@ -367,6 +422,7 @@ class LibraryViewModel @Inject constructor(
             messageChannel.send(LibraryMessage.ScanFailed)
         } finally {
             android.os.Trace.endSection()
+            folderAccessRefresh.update { it + 1 }
         }
     }
 
@@ -382,4 +438,16 @@ class LibraryViewModel @Inject constructor(
         /** Below this, content search would match almost everything. */
         const val MIN_CONTENT_QUERY = 2
     }
+}
+
+/** Human label for a SAF tree URI: the folder name after the volume prefix. */
+internal fun deadFolderDisplayName(uri: String): String {
+    val last = uri.substringAfterLast('/')
+    val folder = when {
+        last.contains("%3A") -> last.substringAfter("%3A")
+        last.contains("%3a") -> last.substringAfter("%3a")
+        last.contains(':') -> last.substringAfter(':')
+        else -> last
+    }
+    return runCatching { java.net.URLDecoder.decode(folder, "UTF-8") }.getOrDefault(folder)
 }

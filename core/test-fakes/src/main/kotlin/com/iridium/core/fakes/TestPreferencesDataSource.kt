@@ -59,6 +59,13 @@ class TestPreferencesDataSource : IridiumPreferencesDataSource {
         lastPromptedUpdate.value = version
     }
 
+    private val warnedDead = MutableStateFlow(setOf<String>())
+    override val warnedDeadFolders: Flow<Set<String>> = warnedDead
+
+    override suspend fun setWarnedDeadFolders(uris: Set<String>) {
+        warnedDead.value = uris
+    }
+
     override suspend fun setOnboardingCompleted(completed: Boolean) {
         onboarding.value = completed
     }

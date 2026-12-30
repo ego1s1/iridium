@@ -3,6 +3,7 @@ package com.iridium.feature.library.impl
 import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
+import com.iridium.core.fakes.FakeSafGrantStore
 import com.iridium.core.fakes.TestBooksRepository
 import com.iridium.core.fakes.TestPreferencesDataSource
 import com.iridium.core.testing.TestData
@@ -37,6 +38,7 @@ class LibraryMenuStateTest {
             savedStateHandle = SavedStateHandle(),
             repository = repository,
             preferences = preferences,
+            grants = FakeSafGrantStore(),
         )
     }
 

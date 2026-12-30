@@ -34,6 +34,10 @@ data class LibraryUiState(
     val menuDeleteConfirm: Boolean = false,
     /** True once Room has emitted the initial cached shelf snapshot. */
     val ready: Boolean = true,
+    /** Display names of linked folders whose access grant is gone. */
+    val deadFolderNames: ImmutableList<String> = persistentListOf(),
+    /** True while the lost-access warning should show. */
+    val showDeadFoldersDialog: Boolean = false,
 ) {
     val isEmpty: Boolean get() = books.isEmpty()
 }
@@ -51,6 +55,9 @@ sealed interface LibraryAction {
     data class DisplayModeSelected(val mode: com.iridium.core.model.LibraryDisplayMode) : LibraryAction
     data class GridColumnsSelected(val columns: Int) : LibraryAction
     data object Rescan : LibraryAction
+
+    /** Remembers the current dead set so its warning does not repeat. */
+    data object DismissDeadFolders : LibraryAction
 
     /** Links one SAF folder for library scans. */
     data class AddLinkedFolder(val uri: String) : LibraryAction

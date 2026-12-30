@@ -2,6 +2,7 @@ package com.iridium.feature.library.impl
 
 import androidx.lifecycle.SavedStateHandle
 import com.iridium.core.data.IndexReport
+import com.iridium.core.fakes.FakeSafGrantStore
 import com.iridium.core.fakes.TestBooksRepository
 import com.iridium.core.fakes.TestPreferencesDataSource
 import com.iridium.core.testing.TestData
@@ -28,6 +29,7 @@ class LibraryViewModelTest {
 
     private val repository = TestBooksRepository()
     private val preferences = TestPreferencesDataSource()
+    private val grants = FakeSafGrantStore(mutableSetOf("content://com.example/tree/books"))
     private lateinit var viewModel: LibraryViewModel
 
     @Before
@@ -38,6 +40,7 @@ class LibraryViewModelTest {
             savedStateHandle = SavedStateHandle(),
             repository = repository,
             preferences = preferences,
+            grants = grants,
         )
     }
 
@@ -114,6 +117,7 @@ class LibraryViewModelTest {
             savedStateHandle = SavedStateHandle(),
             repository = repository,
             preferences = bare,
+            grants = FakeSafGrantStore(),
         )
         val scans = repository.filesystemScans
         quiet.onAction(LibraryAction.Rescan)
@@ -192,6 +196,7 @@ class LibraryViewModelTest {
             savedStateHandle = SavedStateHandle(),
             repository = repository,
             preferences = preferences,
+            grants = grants,
             launchScanGate = sharedGate,
         )
         first.uiState.first { repository.filesystemScans > before }
@@ -201,10 +206,84 @@ class LibraryViewModelTest {
             savedStateHandle = SavedStateHandle(),
             repository = repository,
             preferences = preferences,
+            grants = grants,
             launchScanGate = sharedGate,
         )
         recreated.uiState.first { it.ready }
         runCurrent()
         assertEquals(afterFirst, repository.filesystemScans)
+    }
+
+    // Picker and SAF grant restoration are not unit-testable; the grant
+    // store fake stands in for the persisted grant set here.
+
+    @Test
+    fun `dead folder dialog shows when the dead set differs from the warned set`() = runTest {
+        val prefs = TestPreferencesDataSource()
+        val uri = "content://com.example/tree/primary%3ABooks"
+        prefs.addLinkedFolder(uri)
+        val vm = LibraryViewModel(
+            savedStateHandle = SavedStateHandle(),
+            repository = repository,
+            preferences = prefs,
+            grants = FakeSafGrantStore(),
+        )
+        val state = vm.uiState.first { it.showDeadFoldersDialog }
+        assertEquals(listOf("Books"), state.deadFolderNames)
+    }
+
+    @Test
+    fun `dead folder dialog hides after dismiss persists the dead set`() = runTest {
+        val prefs = TestPreferencesDataSource()
+        val uri = "content://com.example/tree/primary%3ABooks"
+        prefs.addLinkedFolder(uri)
+        val vm = LibraryViewModel(
+            savedStateHandle = SavedStateHandle(),
+            repository = repository,
+            preferences = prefs,
+            grants = FakeSafGrantStore(),
+        )
+        vm.uiState.first { it.showDeadFoldersDialog }
+        vm.onAction(LibraryAction.DismissDeadFolders)
+        val state = vm.uiState.first { !it.showDeadFoldersDialog && it.deadFolderNames.isNotEmpty() }
+        assertFalse(state.showDeadFoldersDialog)
+        assertEquals(setOf(uri), prefs.warnedDeadFolders.first())
+    }
+
+    @Test
+    fun `dead folder dialog stays hidden while the grant is present`() = runTest {
+        val prefs = TestPreferencesDataSource()
+        val uri = "content://com.example/tree/primary%3ABooks"
+        prefs.addLinkedFolder(uri)
+        val vm = LibraryViewModel(
+            savedStateHandle = SavedStateHandle(),
+            repository = repository,
+            preferences = prefs,
+            grants = FakeSafGrantStore(mutableSetOf(uri)),
+        )
+        vm.uiState.first { it.ready }
+        runCurrent()
+        assertFalse(vm.uiState.value.showDeadFoldersDialog)
+        assertTrue(vm.uiState.value.deadFolderNames.isEmpty())
+    }
+
+    @Test
+    fun `dead folder dialog reappears when a different folder dies`() = runTest {
+        val prefs = TestPreferencesDataSource()
+        val firstUri = "content://com.example/tree/primary%3ABooks"
+        val secondUri = "content://com.example/tree/primary%3AComics"
+        prefs.addLinkedFolder(firstUri)
+        val vm = LibraryViewModel(
+            savedStateHandle = SavedStateHandle(),
+            repository = repository,
+            preferences = prefs,
+            grants = FakeSafGrantStore(),
+        )
+        vm.uiState.first { it.showDeadFoldersDialog }
+        vm.onAction(LibraryAction.DismissDeadFolders)
+        vm.uiState.first { !it.showDeadFoldersDialog && it.deadFolderNames.isNotEmpty() }
+        prefs.addLinkedFolder(secondUri)
+        val state = vm.uiState.first { it.showDeadFoldersDialog }
+        assertEquals(listOf("Books", "Comics"), state.deadFolderNames)
     }
 }

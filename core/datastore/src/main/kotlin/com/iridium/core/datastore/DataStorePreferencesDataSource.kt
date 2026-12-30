@@ -256,6 +256,13 @@ internal class DataStorePreferencesDataSource @Inject constructor(
         }
     }
 
+    override val warnedDeadFolders: Flow<Set<String>> =
+        dataStore.data.catchOnCorruption().map { it[DEAD_FOLDER_WARNED] ?: emptySet() }
+
+    override suspend fun setWarnedDeadFolders(uris: Set<String>) {
+        dataStore.edit { it[DEAD_FOLDER_WARNED] = uris }
+    }
+
     override suspend fun setOnboardingCompleted(completed: Boolean) {
         dataStore.edit { it[ONBOARDING_COMPLETED] = completed }
     }
@@ -266,6 +273,7 @@ internal class DataStorePreferencesDataSource @Inject constructor(
         val CRASH_REPORTING_ASKED = booleanPreferencesKey("crash_reporting_asked")
         val CHECK_FOR_UPDATES_ON_LAUNCH = booleanPreferencesKey("check_for_updates_on_launch")
         val LAST_PROMPTED_UPDATE_VERSION = stringPreferencesKey("last_prompted_update_version")
+        val DEAD_FOLDER_WARNED = stringSetPreferencesKey("dead_folder_warned")
         val FONT_SCALE = floatPreferencesKey("font_scale")
         val FONT_FAMILY = stringPreferencesKey("font_family")
         val TEXT_ALIGN = stringPreferencesKey("text_align")

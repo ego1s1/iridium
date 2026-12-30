@@ -47,6 +47,9 @@ interface IridiumPreferencesDataSource {
     /** Version the update prompt was last shown for; prompts re-arm only for a newer one. */
     val lastPromptedUpdateVersion: Flow<String?>
 
+    /** Folder URIs the lost-access warning was last shown for. */
+    val warnedDeadFolders: Flow<Set<String>>
+
     suspend fun setOnboardingCompleted(completed: Boolean)
     suspend fun updateReaderPreferences(transform: (ReaderPreferences) -> ReaderPreferences)
 
@@ -63,6 +66,8 @@ interface IridiumPreferencesDataSource {
     suspend fun setCheckForUpdatesOnLaunch(enabled: Boolean)
 
     suspend fun setLastPromptedUpdateVersion(version: String?)
+
+    suspend fun setWarnedDeadFolders(uris: Set<String>)
 
     /** Remembers a removed book so the next scan does not re-add it. */
     suspend fun rememberRemovedBookPath(path: String)

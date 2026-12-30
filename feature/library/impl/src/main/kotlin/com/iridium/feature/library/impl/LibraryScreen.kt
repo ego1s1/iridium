@@ -97,6 +97,11 @@ internal fun LibraryRoute(
     val libraryReady by viewModel.libraryReady.collectAsStateWithLifecycle()
     val launchPicker = rememberLinkedFolderPicker {
         viewModel.onAction(LibraryAction.AddLinkedFolder(it))
+        viewModel.onAction(LibraryAction.Rescan)
+    }
+    val onReAddFolder: () -> Unit = {
+        viewModel.onAction(LibraryAction.DismissDeadFolders)
+        launchPicker()
     }
     // A newly linked folder triggers one scan; the launch scan in init covers
     // returning users, so transitions out of empty are the only trigger.
@@ -143,6 +148,7 @@ internal fun LibraryRoute(
         uiState = uiState,
         hasStorageAccess = folders.isNotEmpty(),
         onGrantAccess = launchPicker,
+        onReAddFolder = onReAddFolder,
         onAction = viewModel::onAction,
         onReadClick = rememberedReadClick,
         // Long-press opens the quick-actions sheet; details live inside it.
@@ -163,6 +169,7 @@ internal fun LibraryScreen(
     onReadClick: (Book) -> Unit,
     onDetailsClick: (Book) -> Unit,
     modifier: Modifier = Modifier,
+    onReAddFolder: () -> Unit = {},
     onOpenChapter: (bookId: String, href: String) -> Unit = { _, _ -> },
     snackbarHost: SnackbarHostState = remember { SnackbarHostState() },
 ) {
@@ -226,6 +233,13 @@ internal fun LibraryScreen(
                     onReadClick = { id ->
                         uiState.books.firstOrNull { it.id == id }?.let(launchRead)
                     },
+                )
+            }
+            if (uiState.showDeadFoldersDialog && uiState.deadFolderNames.isNotEmpty()) {
+                DeadFoldersDialog(
+                    folderNames = uiState.deadFolderNames,
+                    onReAddFolder = onReAddFolder,
+                    onDismiss = { onAction(LibraryAction.DismissDeadFolders) },
                 )
             }
         }

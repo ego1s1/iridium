@@ -242,6 +242,16 @@ class DataStorePreferencesDataSourceTest {
     }
 
     @Test
+    fun `warned dead folders round-trip`() = runTest {
+        assertTrue(source.warnedDeadFolders.first().isEmpty())
+        val uris = setOf("content://tree/books", "content://tree/comics")
+        source.setWarnedDeadFolders(uris)
+        assertEquals(uris, source.warnedDeadFolders.first())
+        source.setWarnedDeadFolders(emptySet())
+        assertTrue(source.warnedDeadFolders.first().isEmpty())
+    }
+
+    @Test
     fun `corrupt enum values fall back to defaults instead of throwing`() = runTest {
         // A future/older build could have written a value this build does not
         // know; reading must not crash the app.

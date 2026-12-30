@@ -9,6 +9,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import com.iridium.core.designsystem.IridiumTheme
 import com.iridium.core.model.LibraryQuery
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import com.iridium.core.testing.TestData
 import org.junit.Assert.assertTrue
@@ -79,6 +80,34 @@ class LibraryScreenTest {
         setScreen(onGrantAccess = { granted = true })
         composeTestRule.onNodeWithText("Grant access").performClick()
         assertTrue(granted)
+    }
+
+    @Test
+    fun `dead folders dialog lists folders and re-add fires the callback`() {
+        var reAdded = false
+        val actions = mutableListOf<LibraryAction>()
+        composeTestRule.setContent {
+            IridiumTheme(expressiveMotion = false) {
+                LibraryScreen(
+                    uiState = state().copy(
+                        deadFolderNames = persistentListOf("Books", "Comics"),
+                        showDeadFoldersDialog = true,
+                    ),
+                    hasStorageAccess = true,
+                    onGrantAccess = {},
+                    onAction = actions::add,
+                    onReadClick = {},
+                    onDetailsClick = {},
+                    onReAddFolder = { reAdded = true },
+                )
+            }
+        }
+        composeTestRule.onNodeWithText("Folder access lost").assertIsDisplayed()
+        composeTestRule.onNodeWithText("• Books\n• Comics", substring = true).assertIsDisplayed()
+        composeTestRule.onNodeWithText("Re-add folder").performClick()
+        assertTrue(reAdded)
+        composeTestRule.onNodeWithText("Not now").performClick()
+        assertTrue(actions.contains(LibraryAction.DismissDeadFolders))
     }
 
     @Test
