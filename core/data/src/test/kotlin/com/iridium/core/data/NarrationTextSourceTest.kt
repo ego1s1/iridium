@@ -37,39 +37,47 @@ class NarrationTextSourceTest {
     }
 
     @Test
-    fun `missing file yields empty hrefs and a null chapter`() = runTest {
-        assertTrue(source.chapterHrefs("/does/not/exist.epub", "missing.epub").isEmpty())
-        assertNull(source.chapter("/does/not/exist.epub", "missing.epub", "OEBPS/ch1.xhtml"))
+    fun `missing file yields a null session`() = runTest {
+        assertNull(source.openSession("/does/not/exist.epub", "missing.epub"))
     }
 
     @Test
-    fun `tiny epub yields spine hrefs and chapter text with paragraph breaks`() = runTest {
+    fun `tiny epub session yields spine hrefs and chapter text with paragraph breaks`() = runTest {
         val file = writeEpub()
+        val session = source.openSession(file.absolutePath, "test.epub")
+        assertNotNull(session)
+        session!!.use { open ->
+            assertEquals(
+                listOf("OEBPS/ch1.xhtml", "OEBPS/ch2.xhtml"),
+                open.hrefs(),
+            )
 
-        assertEquals(
-            listOf("OEBPS/ch1.xhtml", "OEBPS/ch2.xhtml"),
-            source.chapterHrefs(file.absolutePath, "test.epub"),
-        )
-
-        val chapter = source.chapter(file.absolutePath, "test.epub", "OEBPS/ch1.xhtml")
-        assertNotNull(chapter)
-        assertEquals("OEBPS/ch1.xhtml", chapter!!.href)
-        assertNull(chapter.title)
-        assertTrue(chapter.plainText.isNotBlank())
-        assertTrue(chapter.plainText.contains("The Hispaniola was rolling"))
-        assertTrue(chapter.plainText.contains("Second paragraph for narration."))
-        assertTrue(
-            "paragraphs stay on separate lines",
-            chapter.plainText.lines().any { it.contains("Second paragraph for narration.") } &&
-                chapter.plainText.contains("\n"),
-        )
-        assertTrue("markup must be stripped", !chapter.plainText.contains("<"))
+            val chapter = open.chapter("OEBPS/ch1.xhtml")
+            assertNotNull(chapter)
+            assertEquals("OEBPS/ch1.xhtml", chapter!!.href)
+            assertNull(chapter.title)
+            assertTrue(chapter.plainText.isNotBlank())
+            assertTrue(chapter.plainText.contains("The Hispaniola was rolling"))
+            assertTrue(chapter.plainText.contains("Second paragraph for narration."))
+            assertTrue(
+                "paragraphs stay on separate lines",
+                chapter.plainText.lines().any { it.contains("Second paragraph for narration.") } &&
+                    chapter.plainText.contains("\n"),
+            )
+            assertTrue("markup must be stripped", !chapter.plainText.contains("<"))
+            assertNull(open.chapter("OEBPS/missing.xhtml"))
+        }
     }
 
     @Test
-    fun `unknown href yields a null chapter`() = runTest {
+    fun `session double close is safe and reads after close are empty`() = runTest {
         val file = writeEpub()
-        assertNull(source.chapter(file.absolutePath, "test.epub", "OEBPS/missing.xhtml"))
+        val session = source.openSession(file.absolutePath, "test.epub")
+        assertNotNull(session)
+        session!!.close()
+        session.close()
+        assertTrue(session.hrefs().isEmpty())
+        assertNull(session.chapter("OEBPS/ch1.xhtml"))
     }
 
     private fun writeEpub(): File {

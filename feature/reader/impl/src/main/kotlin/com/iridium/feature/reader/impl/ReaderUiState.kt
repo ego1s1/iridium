@@ -40,6 +40,8 @@ sealed interface ReaderUiState {
         val narrationPlaying: Boolean = false,
         /** Read-aloud was tapped but no voice pack is installed. */
         val narrationVoiceMissing: Boolean = false,
+        /** Latest read-aloud failure to surface, cleared on the next Play. */
+        val narrationError: String? = null,
     ) : ReaderUiState
 
     /** Book row vanished (removed elsewhere). */

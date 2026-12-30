@@ -194,10 +194,11 @@ class ReaderViewModel @Inject constructor(
     private data class ReaderNarrationBundle(
         val playing: Boolean,
         val voiceMissing: Boolean,
+        val error: String?,
     )
 
     private val narrationBundle: Flow<ReaderNarrationBundle> = narration.ui
-        .map { ReaderNarrationBundle(it.playing, it.voiceMissing) }
+        .map { ReaderNarrationBundle(it.playing, it.voiceMissing, it.error) }
         .distinctUntilChanged()
 
     /** Navigation/session bundle. */
@@ -257,6 +258,7 @@ class ReaderViewModel @Inject constructor(
                     themeSheetOpen = ch.themeSheetOpen,
                     narrationPlaying = n.narration.playing,
                     narrationVoiceMissing = n.narration.voiceMissing,
+                    narrationError = n.narration.error,
                 )
             }
         }

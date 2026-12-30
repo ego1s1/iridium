@@ -261,6 +261,41 @@ class ReaderNarrationControllerTest {
     }
 
     @Test
+    fun `head tracker advances normally`() {
+        val tracker = PlaybackHeadTracker()
+        assertEquals(100L, tracker.pollRaw(100))
+        assertEquals(250L, tracker.pollRaw(250))
+        assertEquals(250L, tracker.pollRaw(250))
+    }
+
+    @Test
+    fun `head tracker reset to zero mid-stream does not jump`() {
+        val tracker = PlaybackHeadTracker()
+        assertEquals(5_000L, tracker.pollRaw(5_000))
+        assertEquals(5_000L, tracker.pollRaw(0))
+        assertEquals(5_100L, tracker.pollRaw(100))
+    }
+
+    @Test
+    fun `head tracker genuine wrap near max advances by the small delta`() {
+        val tracker = PlaybackHeadTracker()
+        val nearMax = Int.MAX_VALUE - 500
+        assertEquals(nearMax.toLong(), tracker.pollRaw(nearMax))
+        val wrapped = Int.MIN_VALUE + 400
+        assertEquals(nearMax.toLong() + 901L, tracker.pollRaw(wrapped))
+    }
+
+    @Test
+    fun `audio write failure covers non-positive and sub-frame returns`() {
+        assertEquals(true, isAudioWriteFailure(0))
+        assertEquals(true, isAudioWriteFailure(-1))
+        assertEquals(true, isAudioWriteFailure(1))
+        assertEquals(true, isAudioWriteFailure(7))
+        assertEquals(false, isAudioWriteFailure(8))
+        assertEquals(false, isAudioWriteFailure(8192))
+    }
+
+    @Test
     fun `display href resolves the matching link or falls back to the spine href`() {
         val links = listOf("ch1.xhtml", "ch2.xhtml")
         assertEquals("ch2.xhtml", displayHrefForSpineHref("OEBPS/ch2.xhtml", links))

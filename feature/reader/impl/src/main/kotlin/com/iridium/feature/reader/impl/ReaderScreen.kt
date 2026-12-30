@@ -229,6 +229,13 @@ internal fun ReaderScreen(
         }
     }
 
+    LaunchedEffect(state.narrationError, state.narrationVoiceMissing) {
+        val error = state.narrationError
+        if (error != null && !state.narrationPlaying && !state.narrationVoiceMissing) {
+            snackbarHost.showSnackbar(error)
+        }
+    }
+
     // Full-page cross-slide page turn: the outgoing page and the incoming page
     // move together one screen width — leftward for a forward turn, rightward
     // back. The incoming page is the live navigator, started fully off-screen
