@@ -1,6 +1,7 @@
 package com.iridium.core.ttsengine
 
 import android.content.Context
+import android.util.Log
 import com.iridium.core.common.IoDispatcher
 import com.iridium.core.tts.SpeechEngine
 import dagger.Module
@@ -40,7 +41,12 @@ internal object TtsEngineModule {
     fun provideSpeechEngine(
         store: VoiceModelStore,
         @IoDispatcher ioDispatcher: CoroutineDispatcher,
-    ): SpeechEngine = KokoroSpeechEngine(store, ioDispatcher)
+    ): SpeechEngine = KokoroSpeechEngine(
+        store,
+        ioDispatcher,
+        log = { message -> Log.w(LOG_TAG, message) },
+    )
 
+    private const val LOG_TAG = "ReadAloud"
     private const val VOICE_MODELS_DIR = "tts-voices"
 }
