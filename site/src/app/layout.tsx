@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Funnel_Sans } from "next/font/google";
 import localFont from "next/font/local";
-import Script from "next/script";
+import { FxMount } from "@/components/fx-mount";
 import "./globals.css";
 
 const funnelDisplay = localFont({
@@ -64,7 +64,7 @@ export default function RootLayout({
     >
       <body className="min-h-full flex flex-col">
         {children}
-        <Script src={`${base}/assets/fx-init.js`} type="module" strategy="afterInteractive" crossOrigin="anonymous" />
+        <FxMount />
       </body>
     </html>
   );
