@@ -55,6 +55,7 @@ class VoiceArchiveExtractTest {
     @Test
     fun `pinned download constants match the voice pack registry`() {
         val pack = VoicePacks.byId(VoiceDownloader.KOKORO_EN_VOICE_ID)
+        assertTrue(Regex("[0-9a-f]{64}").matches(VoiceDownloader.KOKORO_EN_SHA256))
         assertEquals(VoiceDownloader.KOKORO_EN_SHA256, pack?.sha256)
         assertEquals(VoiceDownloader.KOKORO_EN_DOWNLOAD_SIZE_BYTES, pack?.downloadSizeBytes)
         assertTrue(VoiceDownloader.KOKORO_EN_DOWNLOAD_URL.endsWith("/kokoro-int8-en-v0_19.tar.bz2"))

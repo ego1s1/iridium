@@ -92,6 +92,175 @@ class ReaderNarrationControllerTest {
     }
 
     @Test
+    fun `start fraction derives chapter offset from the explicit book position`() {
+        val range = 10..19
+        // 1-based book position 15 is page index 14, offset 4 of 10 in the chapter.
+        assertEquals(0.4f, startFraction(15, range, 0.9f), 0.0001f)
+        assertEquals(0f, startFraction(11, range, 0.9f), 0.0001f)
+        assertEquals(0.9f, startFraction(20, range, 0.1f), 0.0001f)
+    }
+
+    @Test
+    fun `start fraction falls back to in-chapter progression`() {
+        assertEquals(0.3f, startFraction(null, 10..19, 0.3f), 0.0001f)
+        assertEquals(0.3f, startFraction(15, null, 0.3f), 0.0001f)
+        assertEquals(0.3f, startFraction(15, IntRange.EMPTY, 0.3f), 0.0001f)
+        assertEquals(0f, startFraction(null, null, null), 0.0001f)
+    }
+
+    @Test
+    fun `start fraction clamps at both ends`() {
+        assertEquals(0f, startFraction(1, 10..19, 0.5f), 0.0001f)
+        assertEquals(1f, startFraction(99, 10..19, 0.5f), 0.0001f)
+        assertEquals(1f, startFraction(null, null, 1.5f), 0.0001f)
+        assertEquals(0f, startFraction(null, null, -0.5f), 0.0001f)
+    }
+
+    private fun navDecision(
+        playing: Boolean = true,
+        paused: Boolean = false,
+        incomingKey: String? = "ch1|6",
+        lastSeenKey: String? = "ch1|5",
+        startKey: String? = "ch1|5",
+        isFirstEmission: Boolean = false,
+        nowMs: Long = 10_000L,
+        lastOwnSeekMs: Long = 0L,
+        sessionAgeMs: Long = Long.MAX_VALUE,
+        msSinceLastRestart: Long = Long.MAX_VALUE,
+        restartsInWindow: Int = 0,
+    ) = narrationNavDecision(
+        playing = playing,
+        paused = paused,
+        incomingKey = incomingKey,
+        lastSeenKey = lastSeenKey,
+        startKey = startKey,
+        isFirstEmission = isFirstEmission,
+        nowMs = nowMs,
+        lastOwnSeekMs = lastOwnSeekMs,
+        sessionAgeMs = sessionAgeMs,
+        msSinceLastRestart = msSinceLastRestart,
+        restartsInWindow = restartsInWindow,
+    )
+
+    @Test
+    fun `own seek echo inside the grace window is ignored`() {
+        assertEquals(
+            NarrationNavDecision.Ignore,
+            navDecision(nowMs = 10_000L, lastOwnSeekMs = 9_500L),
+        )
+    }
+
+    @Test
+    fun `user turn while playing restarts from here`() {
+        assertEquals(NarrationNavDecision.RestartFromHere, navDecision())
+    }
+
+    @Test
+    fun `user turn while paused stops to idle`() {
+        assertEquals(
+            NarrationNavDecision.StopToIdle,
+            navDecision(playing = false, paused = true),
+        )
+    }
+
+    @Test
+    fun `same locator emission is ignored`() {
+        assertEquals(
+            NarrationNavDecision.Ignore,
+            navDecision(incomingKey = "ch1|5", lastSeenKey = "ch1|5"),
+        )
+    }
+
+    @Test
+    fun `first emission equal to the start locator is ignored`() {
+        assertEquals(
+            NarrationNavDecision.Ignore,
+            navDecision(
+                incomingKey = "ch1|5",
+                lastSeenKey = null,
+                startKey = "ch1|5",
+                isFirstEmission = true,
+            ),
+        )
+    }
+
+    @Test
+    fun `grace window boundary ignores at 1000 ms and acts after it`() {
+        assertEquals(
+            NarrationNavDecision.Ignore,
+            navDecision(nowMs = 11_000L, lastOwnSeekMs = 10_000L),
+        )
+        assertEquals(
+            NarrationNavDecision.RestartFromHere,
+            navDecision(nowMs = 11_001L, lastOwnSeekMs = 10_000L),
+        )
+    }
+
+    @Test
+    fun `settling emission 500 ms after entering playing is ignored`() {
+        assertEquals(
+            NarrationNavDecision.Ignore,
+            navDecision(sessionAgeMs = 500L),
+        )
+    }
+
+    @Test
+    fun `legitimate turn 3000 ms after entering playing restarts`() {
+        assertEquals(
+            NarrationNavDecision.RestartFromHere,
+            navDecision(sessionAgeMs = 3000L),
+        )
+    }
+
+    @Test
+    fun `second restart 1000 ms after the first is ignored`() {
+        assertEquals(
+            NarrationNavDecision.Ignore,
+            navDecision(sessionAgeMs = 3000L, msSinceLastRestart = 1000L),
+        )
+    }
+
+    @Test
+    fun `fourth restart inside the window stops to idle`() {
+        assertEquals(
+            NarrationNavDecision.StopToIdle,
+            navDecision(sessionAgeMs = 3000L, restartsInWindow = 3),
+        )
+    }
+
+    @Test
+    fun `expired restart window allows restarting again`() {
+        assertEquals(
+            NarrationNavDecision.RestartFromHere,
+            navDecision(
+                sessionAgeMs = 3000L,
+                msSinceLastRestart = 16_000L,
+                restartsInWindow = 0,
+            ),
+        )
+    }
+
+    @Test
+    fun `locator change without an active session is ignored`() {
+        assertEquals(
+            NarrationNavDecision.Ignore,
+            navDecision(playing = false, paused = false),
+        )
+        assertEquals(NarrationNavDecision.Ignore, navDecision(incomingKey = null))
+    }
+
+    @Test
+    fun `auto turn needs a later target page and the throttle interval`() {
+        assertEquals(true, shouldAutoTurnPage(6, 5, nowMs = 10_000L, lastAutoTurnMs = 0L))
+        assertEquals(false, shouldAutoTurnPage(5, 5, nowMs = 10_000L, lastAutoTurnMs = 0L))
+        assertEquals(false, shouldAutoTurnPage(4, 5, nowMs = 10_000L, lastAutoTurnMs = 0L))
+        assertEquals(false, shouldAutoTurnPage(null, 5, nowMs = 10_000L, lastAutoTurnMs = 0L))
+        assertEquals(false, shouldAutoTurnPage(6, 5, nowMs = 1_499L, lastAutoTurnMs = 0L))
+        assertEquals(true, shouldAutoTurnPage(6, 5, nowMs = 1_500L, lastAutoTurnMs = 0L))
+        assertEquals(false, shouldAutoTurnPage(6, 5, nowMs = 2_499L, lastAutoTurnMs = 1_000L))
+    }
+
+    @Test
     fun `display href resolves the matching link or falls back to the spine href`() {
         val links = listOf("ch1.xhtml", "ch2.xhtml")
         assertEquals("ch2.xhtml", displayHrefForSpineHref("OEBPS/ch2.xhtml", links))

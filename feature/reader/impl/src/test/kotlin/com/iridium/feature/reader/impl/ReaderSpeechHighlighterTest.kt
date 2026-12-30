@@ -1,5 +1,6 @@
 package com.iridium.feature.reader.impl
 
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -23,12 +24,13 @@ class ReaderSpeechHighlighterTest {
     }
 
     @Test
-    fun `set word script highlights the index and scrolls only offscreen`() {
+    fun `set word script toggles the highlight class only, without scrolling`() {
         val js = ReaderSpeechHighlighter.setWordScript(42)
         assertTrue(js.contains("data-w=\"42\""))
         assertTrue(js.contains("classList.add('on')"))
-        assertTrue(js.contains("scrollIntoView({block: 'center', behavior: 'smooth'})"))
-        assertTrue(js.contains("getBoundingClientRect"))
+        assertTrue(js.contains("classList.remove('on')"))
+        assertFalse(js.contains("scrollIntoView"))
+        assertFalse(js.contains("getBoundingClientRect"))
     }
 
     @Test

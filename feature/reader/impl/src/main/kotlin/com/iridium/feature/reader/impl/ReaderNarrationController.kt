@@ -3,6 +3,7 @@ package com.iridium.feature.reader.impl
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
+import android.os.SystemClock
 import com.iridium.core.common.safeCatching
 import com.iridium.core.data.NarrationTextSource
 import com.iridium.core.model.Book
@@ -25,14 +26,18 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.withContext
 import kotlin.math.floor
+import org.readium.r2.shared.publication.Locator
 
 /** Read-aloud chrome state surfaced to the reader top bar. */
 internal data class ReaderNarrationUi(
@@ -55,6 +60,7 @@ private data class ChapterPlan(
  * page turns derived from segment position, and the JS word highlight.
  * Pause keeps the track and highlight; [stop] tears everything down.
  */
+@Suppress("TooManyFunctions") // Playback, nav-watch, wrap, and ticker all live in this controller.
 internal class ReaderNarrationController(
     private val scope: CoroutineScope,
     private val store: ReaderSessionStore,
@@ -72,6 +78,16 @@ internal class ReaderNarrationController(
     private var playbackJob: Job? = null
     private var wrapJob: Job? = null
     private var tickerJob: Job? = null
+    private var navJob: Job? = null
+    private var restartJob: Job? = null
+    private var sessionPlayUptimeMs: Long = 0L
+    private var lastRestartUptimeMs: Long? = null
+    private val restartUptimes = mutableListOf<Long>()
+    private var lastOwnSeekUptime: Long = 0L
+    private var lastAutoTurnUptime: Long = 0L
+    private var lastSeenLocatorKey: String? = null
+    private var sessionStartLocatorKey: String? = null
+    private var isFirstNavEmission: Boolean = true
     private var audioTrack: AudioTrack? = null
     private var wrappedHref: String? = null
     private var sessionId: Int = 0
@@ -101,38 +117,48 @@ internal class ReaderNarrationController(
         if (narrationState !is NarrationState.Paused) return
         safeCatching { audioTrack?.play() }
         narrationState = NarrationReducer.reduce(narrationState, NarrationEvent.Play)
+        sessionPlayUptimeMs = SystemClock.uptimeMillis()
         _ui.update { it.copy(playing = true) }
     }
 
     /** Full teardown: jobs, track, highlight script, and UI reset. */
     fun stop() {
         sessionId += 1
+        restartJob?.cancel()
+        restartJob = null
         playbackJob?.cancel()
         playbackJob = null
         teardownSession()
     }
 
     private fun start() {
-        if (playbackJob?.isActive == true) return
-        _ui.update { it.copy(voiceMissing = false) }
-        val prefs = prefsProvider()
-        val voices = safeCatching { speechEngine.availableVoices() }.getOrDefault(emptyList())
-        val voice = voices.firstOrNull { it.id == prefs.readAloudVoiceId } ?: voices.firstOrNull()
-        if (voice == null) {
-            _ui.update { it.copy(voiceMissing = true, playing = false, loading = false) }
-            return
-        }
+        if (playbackJob?.isActive == true || restartJob?.isActive == true) return
         val book = bookProvider() ?: return
+        _ui.update { it.copy(voiceMissing = false, loading = true) }
         val session = ++sessionId
-        _ui.update { it.copy(loading = true) }
-        narrationState = NarrationReducer.reduce(narrationState, NarrationEvent.LoadVoice(voice.id))
+        startNavCollector()
         playbackJob = scope.launch(Dispatchers.IO) {
-            runPlayback(session, book, voice, prefs.readAloudRate)
+            runPlayback(session, book)
         }
     }
 
-    private suspend fun runPlayback(session: Int, book: Book, voice: VoicePack, speed: Float) {
-        coroutineScope { runPlaybackLoop(session, book, voice, speed) }
+    private suspend fun runPlayback(session: Int, book: Book) {
+        coroutineScope {
+            val prefs = prefsProvider()
+            val voices = safeCatching { speechEngine.availableVoices() }.getOrDefault(emptyList())
+            val voice = voices.firstOrNull { it.id == prefs.readAloudVoiceId } ?: voices.firstOrNull()
+            if (voice == null) {
+                if (session == sessionId) {
+                    _ui.update { it.copy(voiceMissing = true, playing = false, loading = false) }
+                    resetRestartBudget()
+                    teardownSession(resetUi = false)
+                    _ui.update { it.copy(voiceMissing = true, playing = false, loading = false) }
+                }
+                return@coroutineScope
+            }
+            narrationState = NarrationReducer.reduce(narrationState, NarrationEvent.LoadVoice(voice.id))
+            runPlaybackLoop(session, book, voice, prefs.readAloudRate)
+        }
     }
 
     private suspend fun CoroutineScope.runPlaybackLoop(
@@ -146,7 +172,7 @@ internal class ReaderNarrationController(
             if (session == sessionId) teardownSession()
             return
         }
-        val locator = store.latestLocator.value
+        val locator = awaitLocatorSnapshot()
         val displayHref = locator?.href?.toString()?.substringBefore('#')
         val links = readingOrderHrefs()
         val startSpineIndex = if (displayHref != null) {
@@ -154,10 +180,15 @@ internal class ReaderNarrationController(
         } else {
             0
         }
-        val startProgression = locator?.locations?.progression?.toFloat()?.coerceIn(0f, 1f) ?: 0f
+        val startProgression = startFraction(
+            explicitPosition = locator?.locations?.position,
+            chapterRange = displayHref?.let { positions.chapterIndexRange(it) },
+            inChapterProgression = locator?.locations?.progression?.toFloat(),
+        )
 
         narrationState = NarrationReducer.reduce(narrationState, NarrationEvent.VoiceReady)
         narrationState = NarrationReducer.reduce(narrationState, NarrationEvent.Play)
+        sessionPlayUptimeMs = SystemClock.uptimeMillis()
         _ui.update { it.copy(loading = false, playing = true) }
         startWrapCollector()
         wrapCurrentPage()
@@ -165,6 +196,7 @@ internal class ReaderNarrationController(
         var prefetchedPlan: Deferred<ChapterPlan?>? = null
         var prefetchedSpeech: Deferred<GeneratedSpeech>? = null
         var firstChapter = true
+        var consecutiveEmptySegments = 0
 
         for (spineIndex in startSpineIndex..spine.lastIndex) {
             if (!currentCoroutineContext().isActive) break
@@ -179,7 +211,6 @@ internal class ReaderNarrationController(
                 firstChapter = false
                 while (segmentIndex < plan.segments.size && currentCoroutineContext().isActive) {
                     val segment = plan.segments[segmentIndex]
-                    maybeTurnPage(plan, segment)
                     val speech = prefetchedSpeech?.await() ?: synthesizeOnIo(segment.text, voice, speed)
                     prefetchedSpeech = null
                     if (segmentIndex + 1 < plan.segments.size) {
@@ -193,7 +224,18 @@ internal class ReaderNarrationController(
                             loadChapterPlan(book, spine[nextIndex])
                         }
                     }
-                    playSegment(segment, speech)
+                    if (speech.samples.isEmpty()) {
+                        consecutiveEmptySegments += 1
+                        if (consecutiveEmptySegments >= EMPTY_SEGMENT_LIMIT) {
+                            prefetchedSpeech?.cancel()
+                            prefetchedPlan?.cancel()
+                            if (session == sessionId) teardownSession()
+                            return
+                        }
+                    } else {
+                        consecutiveEmptySegments = 0
+                    }
+                    playSegment(plan, segment, speech)
                     narrationState = NarrationReducer.reduce(
                         narrationState,
                         NarrationEvent.SegmentFinished,
@@ -203,7 +245,11 @@ internal class ReaderNarrationController(
                 prefetchedSpeech?.cancel()
                 prefetchedSpeech = null
                 if (currentCoroutineContext().isActive && spineIndex < spine.lastIndex) {
-                    withContext(Dispatchers.Main) { positions.completeTurn(true) }
+                    withContext(Dispatchers.Main) {
+                        positions.completeTurn(true)
+                        lastOwnSeekUptime = SystemClock.uptimeMillis()
+                        lastAutoTurnUptime = lastOwnSeekUptime
+                    }
                 }
             }
         }
@@ -233,12 +279,16 @@ internal class ReaderNarrationController(
         safeCatching { speechEngine.synthesize(text, voice, speed) }
             .getOrDefault(GeneratedSpeech(SHORT_EMPTY, FALLBACK_SAMPLE_RATE_HZ))
 
-    private suspend fun playSegment(segment: NarrationSegment, speech: GeneratedSpeech) {
+    private suspend fun playSegment(
+        plan: ChapterPlan,
+        segment: NarrationSegment,
+        speech: GeneratedSpeech,
+    ) {
         if (speech.samples.isEmpty()) return
         val sampleRate = speech.sampleRateHz.takeIf { it > 0 } ?: FALLBACK_SAMPLE_RATE_HZ
         val track = ensureTrack(sampleRate)
         val segmentStartFrame = writtenFrames
-        startTicker(segment, speech, segmentStartFrame, sampleRate)
+        startTicker(plan, segment, speech, segmentStartFrame, sampleRate)
         try {
             writeSamples(track, speech.samples)
         } finally {
@@ -313,6 +363,7 @@ internal class ReaderNarrationController(
     }
 
     private fun startTicker(
+        plan: ChapterPlan,
         segment: NarrationSegment,
         speech: GeneratedSpeech,
         segmentStartFrame: Long,
@@ -331,8 +382,17 @@ internal class ReaderNarrationController(
                 if (globalWord != lastWord) {
                     lastWord = globalWord
                     val script = ReaderSpeechHighlighter.setWordScript(globalWord)
+                    val range = positions.chapterIndexRange(plan.displayHref)
+                    val target = range?.let { pageTargetIndex(it, globalWord, plan.totalWords) }
+                    val now = SystemClock.uptimeMillis()
+                    val turn = shouldAutoTurnPage(target, currentPositionIndex(), now, lastAutoTurnUptime)
                     withContext(Dispatchers.Main) {
                         safeCatching { store.navigator?.evaluateJavascript(script) }
+                        if (turn) {
+                            positions.completeTurn(true)
+                            lastOwnSeekUptime = now
+                            lastAutoTurnUptime = now
+                        }
                     }
                 }
                 delay(TICK_MS)
@@ -340,14 +400,11 @@ internal class ReaderNarrationController(
         }
     }
 
-    private suspend fun maybeTurnPage(plan: ChapterPlan, segment: NarrationSegment) {
-        val range = positions.chapterIndexRange(plan.displayHref) ?: return
-        val total = positions.totalPositionCount()
-        if (total <= 1) return
-        val target = pageTargetIndex(range, segment.startWordIndex, plan.totalWords) ?: return
-        if (target <= currentPositionIndex()) return
-        val progression = target.toFloat() / (total - 1)
-        withContext(Dispatchers.Main) { positions.seekTo(progression) }
+    private suspend fun awaitLocatorSnapshot(): Locator? {
+        store.latestLocator.value?.let { return it }
+        return withTimeoutOrNull(LOCATOR_WAIT_MS) {
+            store.latestLocator.filterNotNull().first()
+        } ?: store.latestLocator.value
     }
 
     private fun currentPositionIndex(): Int {
@@ -359,6 +416,81 @@ internal class ReaderNarrationController(
         }
     }
 
+    private fun startNavCollector() {
+        val collectorSession = sessionId
+        val startKey = store.latestLocator.value.locatorKey(positions.totalPositionCount())
+        sessionStartLocatorKey = startKey
+        lastSeenLocatorKey = startKey
+        lastOwnSeekUptime = SystemClock.uptimeMillis()
+        isFirstNavEmission = true
+        val previous = navJob
+        navJob = scope.launch {
+            store.latestLocator.collect { locator ->
+                if (collectorSession == sessionId) {
+                    val nowMs = SystemClock.uptimeMillis()
+                    pruneRestartWindow(nowMs)
+                    val key = locator.locatorKey(positions.totalPositionCount())
+                    val decision = narrationNavDecision(
+                        playing = narrationState is NarrationState.Playing,
+                        paused = narrationState is NarrationState.Paused,
+                        incomingKey = key,
+                        lastSeenKey = lastSeenLocatorKey,
+                        startKey = sessionStartLocatorKey,
+                        isFirstEmission = isFirstNavEmission,
+                        nowMs = nowMs,
+                        lastOwnSeekMs = lastOwnSeekUptime,
+                        sessionAgeMs = if (sessionPlayUptimeMs == 0L) {
+                            Long.MAX_VALUE
+                        } else {
+                            nowMs - sessionPlayUptimeMs
+                        },
+                        msSinceLastRestart = lastRestartUptimeMs?.let { nowMs - it } ?: Long.MAX_VALUE,
+                        restartsInWindow = restartUptimes.size,
+                    )
+                    lastSeenLocatorKey = key
+                    isFirstNavEmission = false
+                    when (decision) {
+                        NarrationNavDecision.Ignore -> Unit
+                        NarrationNavDecision.RestartFromHere -> restartFromHere()
+                        NarrationNavDecision.StopToIdle -> stop()
+                    }
+                }
+            }
+        }
+        previous?.cancel()
+    }
+
+    private fun pruneRestartWindow(nowMs: Long) {
+        restartUptimes.removeAll { it <= nowMs - RESTART_WINDOW_MS }
+    }
+
+    private fun resetRestartBudget() {
+        restartUptimes.clear()
+        lastRestartUptimeMs = null
+        sessionPlayUptimeMs = 0L
+    }
+
+    private fun restartFromHere() {
+        if (restartJob?.isActive == true) return
+        val nowMs = SystemClock.uptimeMillis()
+        pruneRestartWindow(nowMs)
+        restartUptimes.add(nowMs)
+        lastRestartUptimeMs = nowMs
+        sessionId += 1
+        restartJob = scope.launch {
+            val oldPlayback = playbackJob
+            playbackJob = null
+            oldPlayback?.cancel()
+            if (oldPlayback != null) {
+                withTimeoutOrNull(RESTART_JOIN_TIMEOUT_MS) { oldPlayback.join() }
+            }
+            teardownSession(resetUi = false, preserveNavCollector = true)
+            _ui.update { it.copy(playing = true, loading = false) }
+            restartJob = null
+            start()
+        }
+    }
+
     private fun startWrapCollector() {
         wrapJob?.cancel()
         wrapJob = scope.launch {
@@ -367,7 +499,8 @@ internal class ReaderNarrationController(
                 .distinctUntilChanged()
                 .collect { href ->
                     if (href != null && href != wrappedHref) {
-                        wrappedHref = href
+                        evaluateWrap(href)
+                        delay(WRAP_RETRY_MS)
                         safeCatching {
                             store.navigator?.evaluateJavascript(ReaderSpeechHighlighter.wrapScript())
                         }
@@ -376,10 +509,22 @@ internal class ReaderNarrationController(
         }
     }
 
+    private suspend fun evaluateWrap(href: String?) {
+        safeCatching {
+            store.navigator?.evaluateJavascript(ReaderSpeechHighlighter.wrapScript())
+        }
+        wrappedHref = href
+    }
+
     private fun wrapCurrentPage() {
         val href = store.latestLocator.value?.href?.toString()?.substringBefore('#')
-        wrappedHref = href
-        evaluateScript(ReaderSpeechHighlighter.wrapScript())
+        scope.launch {
+            evaluateWrap(href)
+            delay(WRAP_RETRY_MS)
+            safeCatching {
+                store.navigator?.evaluateJavascript(ReaderSpeechHighlighter.wrapScript())
+            }
+        }
     }
 
     /** Fire-and-forget page script from any caller; evals queue in order. */
@@ -389,16 +534,23 @@ internal class ReaderNarrationController(
         }
     }
 
-    private fun teardownSession() {
+    private fun teardownSession(resetUi: Boolean = true, preserveNavCollector: Boolean = false) {
         wrapJob?.cancel()
         wrapJob = null
+        if (!preserveNavCollector) {
+            navJob?.cancel()
+            navJob = null
+        }
         tickerJob?.cancel()
         tickerJob = null
         releaseTrack()
         narrationState = NarrationReducer.reduce(narrationState, NarrationEvent.Stop)
         evaluateScript(ReaderSpeechHighlighter.clearScript())
         wrappedHref = null
-        _ui.value = ReaderNarrationUi()
+        if (resetUi) {
+            resetRestartBudget()
+            _ui.value = ReaderNarrationUi()
+        }
     }
 
     private fun readingOrderHrefs(): List<String> =
@@ -412,7 +564,12 @@ internal class ReaderNarrationController(
         const val BYTES_PER_FRAME = 2
         const val BITS_PER_BYTE = 8
         const val BYTE_MASK = 0xFF
-        const val BUFFER_FACTOR = 4
+        const val BUFFER_FACTOR = 8
+        const val LOCATOR_WAIT_MS = 1500L
+        const val WRAP_RETRY_MS = 400L
+        const val RESTART_JOIN_TIMEOUT_MS = 1500L
+        const val RESTART_WINDOW_MS = 15_000L
+        const val EMPTY_SEGMENT_LIMIT = 3
         const val FALLBACK_BUFFER_BYTES = 16_384
         const val FALLBACK_SAMPLE_RATE_HZ = 24_000
         val SHORT_EMPTY = ShortArray(0)
@@ -469,6 +626,83 @@ internal fun resumeSegmentIndex(segments: List<NarrationSegment>, progression: F
     return segmentIndexAtWord(segments, word)
 }
 
+/**
+ * In-chapter start fraction for a locator snapshot. Prefers the explicit
+ * 1-based book position against the chapter page range, falling back to the
+ * in-chapter progression, then 0. Clamped to 0..1.
+ */
+internal fun startFraction(
+    explicitPosition: Int?,
+    chapterRange: IntRange?,
+    inChapterProgression: Float?,
+): Float {
+    if (explicitPosition != null && chapterRange != null && !chapterRange.isEmpty()) {
+        val count = chapterRange.last - chapterRange.first + 1
+        val offset = (explicitPosition - 1) - chapterRange.first
+        return (offset.toFloat() / count).coerceIn(0f, 1f)
+    }
+    return inChapterProgression?.coerceIn(0f, 1f) ?: 0f
+}
+
+/** True when the ticker should turn one page forward. */
+internal fun shouldAutoTurnPage(
+    targetPageIndex: Int?,
+    currentPageIndex: Int,
+    nowMs: Long,
+    lastAutoTurnMs: Long,
+    minIntervalMs: Long = 1500L,
+): Boolean =
+    targetPageIndex != null &&
+        targetPageIndex > currentPageIndex &&
+        nowMs - lastAutoTurnMs >= minIntervalMs
+
+/** Outcome of observing a locator change during a narration session. */
+internal sealed interface NarrationNavDecision {
+    data object Ignore : NarrationNavDecision
+    data object RestartFromHere : NarrationNavDecision
+    data object StopToIdle : NarrationNavDecision
+}
+
+/**
+ * Decides whether a locator emission is user navigation to follow. The
+ * controller's own turns echo back through the locator inside [graceMs] and
+ * are ignored, as are repeats of the last seen key and the first emission
+ * when it equals the session start key. While playing, emissions inside
+ * [settleMs] of entering Playing and inside [minRestartIntervalMs] of the
+ * last restart are ignored, and a fourth restart inside the caller window
+ * stops to idle instead of restarting again.
+ */
+internal fun narrationNavDecision(
+    playing: Boolean,
+    paused: Boolean,
+    incomingKey: String?,
+    lastSeenKey: String?,
+    startKey: String?,
+    isFirstEmission: Boolean,
+    nowMs: Long,
+    lastOwnSeekMs: Long,
+    graceMs: Long = 1000L,
+    sessionAgeMs: Long = Long.MAX_VALUE,
+    msSinceLastRestart: Long = Long.MAX_VALUE,
+    restartsInWindow: Int = 0,
+    settleMs: Long = 2500L,
+    minRestartIntervalMs: Long = 2000L,
+    maxRestartsInWindow: Int = 3,
+): NarrationNavDecision {
+    return when {
+        !playing && !paused -> NarrationNavDecision.Ignore
+        incomingKey == null -> NarrationNavDecision.Ignore
+        incomingKey == lastSeenKey -> NarrationNavDecision.Ignore
+        isFirstEmission && incomingKey == startKey -> NarrationNavDecision.Ignore
+        nowMs - lastOwnSeekMs <= graceMs -> NarrationNavDecision.Ignore
+        playing && restartsInWindow >= maxRestartsInWindow -> NarrationNavDecision.StopToIdle
+        playing && sessionAgeMs < settleMs -> NarrationNavDecision.Ignore
+        playing && msSinceLastRestart < minRestartIntervalMs -> NarrationNavDecision.Ignore
+        playing -> NarrationNavDecision.RestartFromHere
+        else -> NarrationNavDecision.StopToIdle
+    }
+}
+
 /** Fixed page index for a segment start, or null when it cannot be derived. */
 internal fun pageTargetIndex(range: IntRange, segmentStartWord: Int, totalWords: Int): Int? {
     if (range.isEmpty() || totalWords <= 0) return null
@@ -507,6 +741,15 @@ internal fun displayHrefForSpineHref(spineHref: String, linkHrefs: List<String>)
     val exact = linkHrefs.firstOrNull { normalizeNarrationHref(it) == normalizedSpine }
     if (exact != null) return exact
     return linkHrefs.firstOrNull { fileNameOf(it) == fileNameOf(normalizedSpine) } ?: spineHref
+}
+
+private fun Locator?.locatorKey(pageCount: Int): String? {
+    if (this == null) return null
+    val href = href.toString().substringBefore('#')
+    val place = locations.position?.toString()
+        ?: locations.progression?.let { floor(it * pageCount.coerceAtLeast(1)).toInt().toString() }
+        ?: ""
+    return "$href|$place"
 }
 
 private fun normalizeNarrationHref(href: String): String =

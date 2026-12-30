@@ -90,8 +90,10 @@ internal object ReaderSpeechHighlighter {
     """.trimIndent()
 
     /**
-     * Moves the highlight to the word with `data-w` [index] and smooth-scrolls
-     * it into view only when it sits outside the viewport.
+     * Moves the highlight to the word with `data-w` [index]. Class toggling
+     * only: scrolling is left to page turns, because in the paged navigator
+     * the next page is always offscreen and scrolling it into view fights
+     * pagination.
      */
     fun setWordScript(index: Int): String = """
         (function() {
@@ -101,11 +103,6 @@ internal object ReaderSpeechHighlighter {
           window.$CURRENT_VAR = el;
           if (!el) return;
           el.classList.add('on');
-          var rect = el.getBoundingClientRect();
-          if (rect.bottom < 0 || rect.top > window.innerHeight ||
-              rect.left < 0 || rect.right > window.innerWidth) {
-            el.scrollIntoView({block: 'center', behavior: 'smooth'});
-          }
         })();
     """.trimIndent()
 

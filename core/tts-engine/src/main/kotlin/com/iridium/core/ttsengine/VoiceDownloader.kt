@@ -94,6 +94,7 @@ class VoiceDownloader(
                     _state.value = VoiceDownloadState.Extracting
                     val modelDir = extractArchive(tempArchive, stagingDir)
                     install(modelDir, stagingDir)
+                    tempArchive.delete()
                     _state.value = VoiceDownloadState.Ready
                 } catch (e: CancellationException) {
                     cleanTempFiles()
